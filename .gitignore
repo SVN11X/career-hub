@@ -1,0 +1,60 @@
+# Environment
+.env
+.env.local
+
+# Python / Backend
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+backend/.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+*.egg-info/
+dist/
+build/
+
+# Local SQLite database and dry-run exports
+backend/data/career.db
+backend/data/career.db-shm
+backend/data/career.db-wal
+backend/data/*.db
+backend/data/server.pid
+backend/data/server.log
+backend/exports/
+
+# Frontend / Node
+frontend/node_modules/
+frontend/dist/
+frontend/.vite/
+*.tsbuildinfo
+npm-debug.log*
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# standard
+.standards/
+.env.*
+!.env.example
+*.log
+.cloakbrowser/
+.fast/
+fast/target/
+*.replay.json
+*.safetensors
+*.pth
+*.blend
+*.mp4
+*.mov
+node_modules/
+.cache/
+coverage/
+.vite/
+venv/
+target/

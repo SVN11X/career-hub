@@ -1,0 +1,48 @@
+# How career-hub works
+
+## End-to-end flow
+
+1. The browser UI (`frontend/src/App.tsx`) connects over HTTP to the local FastAPI backend (`backend/app/main.py`) via `frontend/src/api/client.ts`.
+2. Users edit master records (identity, experiences, inline achievements, projects, education, certifications, skills) in `ProfileEditor.tsx` and target CV views in `ViewBuilder.tsx`.
+3. FastAPI routers (`backend/app/api/*.py`) persist changes to SQLite (`backend/data/career.db`) through SQLModel (`backend/app/models/`), enforcing `PRAGMA foreign_keys=ON` and transactional cascade deletes for polymorphic links (`achievements`, `item_skills`, `view_selections`).
+4. `backend/app/services/exporter.py` reads SQLite, sorts every collection deterministically, validates the payload against `ProfileContractV1` (`backend/app/contracts/profile_v1.py`), serializes JSON (`sort_keys=True`, 2-space indent), and computes the SHA-256 hash excluding `generated_at`.
+5. `backend/app/services/diff_engine.py` compares the compiled payload against the latest row in `publish_snapshots` and builds structured diff items plus the generated LinkedIn sync Markdown containing only modified LinkedIn sections.
+6. `backend/app/services/github_sync.py` publishes the generated profile JSON and LinkedIn sync Markdown either locally to the gitignored exports folder (`mode="dry_run"`) or via an atomic 6-step GitHub Git Data API commit (`mode="github"`), then stores a new `publish_snapshots` audit record.
+
+```mermaid
+flowchart LR
+  UI["React Frontend (frontend/src/)"] --> API["FastAPI Routers (backend/app/api/)"]
+  API --> DB["SQLite SSOT (career.db)"]
+  DB --> EXP["Exporter (services/exporter.py)"]
+  EXP --> DIFF["Diff Engine (services/diff_engine.py)"]
+  DIFF --> SYNC["GitHub / Dry-Run Sync (services/github_sync.py)"]
+  SYNC --> LOCAL["Local Exports (dry-run output)"]
+  SYNC --> GH["career-orchestrator (GitHub Git Data API)"]
+```
+
+## Where to start reading
+
+- Backend entry point: `backend/app/main.py`
+- Relational schema and cascade deletes: `backend/app/models/entities.py`, `backend/app/models/views.py`, `backend/app/models/__init__.py`
+- Export contract and determinism: `backend/app/contracts/profile_v1.py`, `backend/app/services/exporter.py`
+- Frontend entry point and API client: `frontend/src/App.tsx`, `frontend/src/api/client.ts`
+
+## Parts and layout
+
+- `backend/`: Python 3.12 FastAPI + SQLModel + Alembic service (`software` profile).
+- `frontend/`: React 18 + Vite + TypeScript + Tailwind CSS web app (`web` profile).
+- `docs/`: Goals, architecture overview, domain glossary, assumptions, and architectural decision records.
+- `DESIGN.md`: Visual tokens, accessibility rules, light/dark themes, and motion policy.
+
+## How to run and verify
+
+- Install: `make install`
+- Migrate and seed: `make migrate && make seed`
+- Run locally: `make dev-back` (port 8000) and `make dev-front` (port 5173)
+- Verify backend: `make test` (`pytest`) and `make lint` (`ruff check`)
+- Verify frontend: `make build-front` (`tsc -b && vite build`)
+
+## Not covered by this repository
+
+- Generating styled PDF or LaTeX CVs from the exported profile JSON (owned by `career-orchestrator`).
+- Automated job scraping or matching (owned by downstream `job-hunter` workflows consuming `skills_catalog` aliases).

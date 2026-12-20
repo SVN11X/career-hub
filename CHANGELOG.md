@@ -1,0 +1,16 @@
+# Changelog
+
+All notable changes to `career-hub` are documented in this file. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
+- Adopted `SVN11X/standards` repository layout, `.standard.yml`, generated `AGENTS.md`/`CLAUDE.md`, `DESIGN.md`, `docs/goals.md`, `docs/how-it-works.md`, `docs/glossary.md`, and `docs/decisions/0001-performance-budget.md`.
+- Applied `SVN11X/standards` web design tokens with light and dark theme support (`prefers-color-scheme` plus explicit toggle), WCAG 2.2 AA contrast, 44 px primary interactive targets, and `prefers-reduced-motion` support.
+
+## [1.0.0] - 2026-12-20
+
+### Added
+- FastAPI + SQLModel + SQLite + Alembic backend with 11 relational tables, cascade deletes, deterministic `ProfileContractV1` exporter, diff engine (`linkedin_sync.md`), and atomic GitHub Git Data API + Dry-Run publisher.
+- Idempotent seed script and 15 `pytest` unit/integration tests.
+- React 18 + Vite + strict TypeScript + Tailwind CSS + TanStack Query frontend with `ProfileEditor`, `ViewBuilder`, `PreviewPane`, and `SyncCenter`.

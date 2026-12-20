@@ -1,0 +1,56 @@
+# Identity of this repository for the standard.
+# After editing, run: python .standards/scripts/standard.py agents .
+standard: SVN11X/standards@v1
+owner: SVN11X
+name: career-hub
+profile: web
+setup: done
+license: mit
+content_language: es
+github:
+  description: Local-first Single Source of Truth web app for managing career profiles, CV target views, and deterministic
+    JSON sync.
+  homepage: ''
+  topics:
+  - web
+  - fastapi
+  - react
+  - typescript
+  - sqlite
+  - career-tools
+options:
+  experience: standard
+  hosting: none
+  build: npm
+  motion: subtle
+  three_d: none
+  flows: single
+  theme: both
+parts:
+  backend: software
+  frontend: web
+part_options:
+  backend:
+    kind: service
+    architecture: layered
+    layout: single
+    language: python
+  frontend:
+    experience: standard
+    hosting: none
+    build: npm
+    motion: subtle
+    three_d: none
+    flows: single
+    theme: both
+extra_folders: {}
+skills:
+- repo-improve
+- code-review
+- tool-radar
+- web-improve
+- antislop
+- antislop-ui
+- antislop-human
+- antislop-layoutmobile
+- antislop-copywriting
