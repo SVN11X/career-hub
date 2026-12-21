@@ -1,9 +1,9 @@
 # 0004. Import and compare the LinkedIn data export
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 - Proposed by: Claude Sonnet item-worker agent, from the owner's approved improvement list (item 4)
-- Accepted by: pending
+- Accepted by: owner, in the Claude Code session of 2026-12-21 ("haz tu lo pendiente")
 
 ## Context
 

@@ -1,9 +1,9 @@
 # 0005. JSON Resume export
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 - Proposed by: Claude Sonnet item-worker agent
-- Accepted by: pending
+- Accepted by: owner, in the Claude Code session of 2026-12-21 ("haz tu lo pendiente")
 
 ## Context
 

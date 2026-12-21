@@ -1,9 +1,9 @@
 # 0006. Read-only MCP server
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 - Proposed by: Claude Code, as item 7 of the improvement list approved by the owner on 2026-12-21
-- Accepted by: pending
+- Accepted by: owner, in the Claude Code session of 2026-12-21 ("haz tu lo pendiente")
 
 ## Context
 

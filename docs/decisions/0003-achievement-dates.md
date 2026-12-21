@@ -1,9 +1,9 @@
 # 0003. Achievement dates keep contract version 1.0.0
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 - Proposed by: Claude agent, from the owner's approved improvement list (item 6)
-- Accepted by: pending
+- Accepted by: owner, in the Claude Code session of 2026-12-21 ("haz tu lo pendiente")
 
 ## Context
 
