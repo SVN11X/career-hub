@@ -16,6 +16,7 @@ All notable changes to `career-hub` are documented in this file. The format foll
 
 ### Added
 - Profile link fields for Microsoft Learn, Kaggle, Hugging Face, ORCID and Google Scholar, under a collapsible "Más perfiles (opcional)" group in the bio drawer. The keys are shared with career-orchestrator and cv-generator (`docs/decisions/0002-profile-link-keys.md`).
+- Read-only MCP server (`python -m app.mcp_server`, stdio) that lets AI agents read the profile, views, quality warnings and the LinkedIn diff (`docs/decisions/0006-mcp-server.md`).
 
 ### Changed
 - Every form label in the profile editor and the view builder is now tied to its field with `htmlFor` and `id`, so screen readers announce the field name.
