@@ -37,7 +37,9 @@ from app.models import (
     ViewSelection,
 )
 
-# Limits come from third-party guides (AuthoredUp, Evaboot), not LinkedIn Help. Check them in the LinkedIn editor.
+# About and the experience description limits were read from the LinkedIn editor counters on 2026-12-21.
+# The headline and role title limits come from third-party guides (AuthoredUp, Evaboot). The editor shows
+# no counter for them, and it accepted a 202 character headline.
 LINKEDIN_HEADLINE_LIMIT = 220
 LINKEDIN_ABOUT_LIMIT = 2600
 LINKEDIN_ROLE_TITLE_LIMIT = 100
