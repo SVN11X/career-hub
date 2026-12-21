@@ -28,6 +28,7 @@ stop-app:
 
 test:
 	$(UV) run --directory backend pytest -v
+	$(NPM) --prefix frontend test
 
 build-front:
 	$(NPM) --prefix frontend run build
