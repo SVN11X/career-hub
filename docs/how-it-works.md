@@ -42,6 +42,10 @@ flowchart LR
 - Verify backend: `make test` (`pytest`) and `make lint` (`ruff check`)
 - Verify frontend: `make build-front` (`tsc -b && vite build`)
 
+## Wording suggestions from a local model
+
+In the achievement drawer, "Sugerir redacción (modelo local)" sends the action text, metric and impact summary to `POST /api/assist/achievement-wording`. The backend (`backend/app/services/achievement_assist.py`) asks a local Ollama model for one clearer bullet and returns it next to the original. The base URL must be loopback, so the text never leaves the machine. An answer with a number that is not in the input is discarded. Nothing is saved by the suggestion: "Usar sugerencia" only fills the action text field, and the owner still presses Guardar.
+
 ## Not covered by this repository
 
 - Generating styled PDF or LaTeX CVs from the exported profile JSON (owned by `cv-generator`, triggered via `career-orchestrator`).
