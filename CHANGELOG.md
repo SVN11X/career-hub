@@ -7,6 +7,7 @@ All notable changes to `career-hub` are documented in this file. The format foll
 ### Added
 - Adopted `SVN11X/standards` repository layout, `.standard.yml`, generated `AGENTS.md`/`CLAUDE.md`, `DESIGN.md`, `docs/goals.md`, `docs/how-it-works.md`, `docs/glossary.md`, and `docs/decisions/0001-performance-budget.md`.
 - Applied `SVN11X/standards` web design tokens with light and dark theme support (`prefers-color-scheme` plus explicit toggle), WCAG 2.2 AA contrast, 44 px primary interactive targets, and `prefers-reduced-motion` support.
+- Frontend tests run with the built-in Node test runner (`npm --prefix frontend test`, also part of `make test`), with no new dependency.
 
 ### Added
 - Profile link fields for Microsoft Learn, Kaggle, Hugging Face, ORCID and Google Scholar, under a collapsible "Más perfiles (opcional)" group in the bio drawer. The keys are shared with career-orchestrator and cv-generator (`docs/decisions/0002-profile-link-keys.md`).
