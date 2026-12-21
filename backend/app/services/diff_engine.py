@@ -47,12 +47,15 @@ def get_latest_snapshot(session: Session) -> PublishSnapshot | None:
 
 
 def _format_achievement_bullet(ach: dict[str, Any]) -> str:
-    parts = [ach["action_text"].strip()]
+    impact = (ach.get("impact_summary") or "").strip()
+    text = ach["action_text"].strip()
+    if impact:
+        text = text.rstrip(".")
     if ach.get("metric_value"):
-        parts.append(f"[{ach['metric_value'].strip()}]")
-    if ach.get("impact_summary"):
-        parts.append(f"— {ach['impact_summary'].strip()}")
-    return f"- {' '.join(parts)}"
+        text += f" [{ach['metric_value'].strip()}]"
+    if impact:
+        text += f". {impact}"
+    return f"- {text}"
 
 
 def _format_experience_linkedin(exp: dict[str, Any]) -> str:
@@ -69,7 +72,8 @@ def _format_experience_linkedin(exp: dict[str, Any]) -> str:
 
 
 def _format_project_linkedin(proj: dict[str, Any]) -> str:
-    lines = [f"{proj['name']} — {proj['tagline']}".strip(" —")]
+    tagline = proj["tagline"].strip()
+    lines = [f"{proj['name']}: {tagline}" if tagline else proj["name"]]
     if proj.get("description"):
         lines.append(proj["description"].strip())
     if proj.get("repo_url"):
@@ -84,7 +88,7 @@ def _format_project_linkedin(proj: dict[str, Any]) -> str:
 
 
 def _format_certification_linkedin(cert: dict[str, Any]) -> str:
-    lines = [f"{cert['name']} — {cert['issuer']} ({cert['issue_date']})"]
+    lines = [f"{cert['name']}, {cert['issuer']} ({cert['issue_date']})"]
     if cert.get("credential_id"):
         lines.append(f"ID de credencial: {cert['credential_id']}")
     if cert.get("credential_url"):
@@ -157,7 +161,7 @@ def _render_linkedin_markdown(
     current_hash: str,
 ) -> str:
     lines = [
-        "# LinkedIn Sync — Bloques Actualizados",
+        "# LinkedIn Sync: bloques actualizados",
         "",
         f"> Payload SHA-256: `{current_hash[:12]}`",
         "",
@@ -336,7 +340,7 @@ def compute_diff_against_payload(
         "education",
         prev.get("education", []),
         curr.get("education", []),
-        lambda ed: f"{ed['degree']} — {ed['institution']}",
+        lambda ed: f"{ed['degree']}, {ed['institution']}",
     )
     if edu_diffs:
         changed_sections.append("education")

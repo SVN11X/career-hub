@@ -79,6 +79,18 @@ def test_diff_engine_initial_then_no_changes_then_targeted_linkedin_blocks(
     assert "## Proyectos" not in diff_updated.linkedin_sync_md
 
 
+def test_linkedin_markdown_separates_parts_without_em_dashes(db_session: Session) -> None:
+    seed_database(db_session)
+    bundle = compile_profile_contract(db_session)
+    md = compute_diff_against_latest(db_session, bundle).linkedin_sync_md
+
+    assert "\u2014" not in md
+    assert md.startswith("# LinkedIn Sync: bloques actualizados\n")
+    assert "con FastAPI y dbt [-58% latencia p95]. Redujo el tiempo de respuesta" in md
+    assert "Career Hub SSOT: Plataforma local-first" in md
+    assert "AWS Certified Solutions Architect – Associate, Amazon Web Services (2024-05)" in md
+
+
 def test_diff_engine_view_only_change_produces_no_linkedin_blocks(db_session: Session) -> None:
     seed_database(db_session)
     bundle_1 = compile_profile_contract(db_session)
