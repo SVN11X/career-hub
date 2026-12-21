@@ -62,7 +62,9 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index("ix_achievements_parent_id", "achievements", ["parent_id"], unique=False)
-    op.create_index("ix_achievements_parent", "achievements", ["parent_type", "parent_id"], unique=False)
+    op.create_index(
+        "ix_achievements_parent", "achievements", ["parent_type", "parent_id"], unique=False
+    )
 
     op.create_table(
         "projects",
@@ -166,7 +168,9 @@ def upgrade() -> None:
     )
     op.create_index("ix_view_selections_view_id", "view_selections", ["view_id"], unique=False)
     op.create_index("ix_view_selections_item_id", "view_selections", ["item_id"], unique=False)
-    op.create_index("ix_view_selections_item", "view_selections", ["item_type", "item_id"], unique=False)
+    op.create_index(
+        "ix_view_selections_item", "view_selections", ["item_type", "item_id"], unique=False
+    )
 
     op.create_table(
         "publish_snapshots",
@@ -180,8 +184,12 @@ def upgrade() -> None:
         sa.Column("published_at", sa.DateTime(), nullable=False),
         sa.PrimaryKeyConstraint("id"),
     )
-    op.create_index("ix_publish_snapshots_payload_hash", "publish_snapshots", ["payload_hash"], unique=False)
-    op.create_index("ix_publish_snapshots_published_at", "publish_snapshots", ["published_at"], unique=False)
+    op.create_index(
+        "ix_publish_snapshots_payload_hash", "publish_snapshots", ["payload_hash"], unique=False
+    )
+    op.create_index(
+        "ix_publish_snapshots_published_at", "publish_snapshots", ["published_at"], unique=False
+    )
 
 
 def downgrade() -> None:

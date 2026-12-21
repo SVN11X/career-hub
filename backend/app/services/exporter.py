@@ -185,9 +185,7 @@ def compile_profile_contract(
         for e in experiences_sorted
     ]
 
-    projects_raw = list(
-        session.exec(select(Project).where(Project.profile_id == profile.id)).all()
-    )
+    projects_raw = list(session.exec(select(Project).where(Project.profile_id == profile.id)).all())
     projects_sorted = sorted(
         projects_raw,
         key=lambda p: (
@@ -277,16 +275,8 @@ def compile_profile_contract(
 
     valid_ids_by_type: dict[str, set[str]] = {
         "experience": {e.id for e in experiences_v1},
-        "achievement": {
-            a.id
-            for exp in experiences_v1
-            for a in exp.achievements
-        }
-        | {
-            a.id
-            for proj in projects_v1
-            for a in proj.achievements
-        },
+        "achievement": {a.id for exp in experiences_v1 for a in exp.achievements}
+        | {a.id for proj in projects_v1 for a in proj.achievements},
         "project": {p.id for p in projects_v1},
         "education": {ed.id for ed in education_v1},
         "certification": {c.id for c in certifications_v1},

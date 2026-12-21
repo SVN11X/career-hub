@@ -34,7 +34,10 @@ def test_exporter_determinism_and_hash_excludes_generated_at(db_session: Session
 
     # Verify JSON is formatted with sort_keys=True and 2-space indent
     parsed = json.loads(bundle_1.payload_json)
-    assert bundle_1.payload_json == json.dumps(parsed, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
+    assert (
+        bundle_1.payload_json
+        == json.dumps(parsed, sort_keys=True, indent=2, ensure_ascii=False) + "\n"
+    )
 
     # Strict Pydantic v2 validation succeeds on parsed payload
     validated = ProfileContractV1.model_validate(parsed)

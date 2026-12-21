@@ -90,8 +90,16 @@ def list_experiences(session: Session = Depends(get_session)) -> list[Experience
     experiences.sort(
         key=lambda e: (
             0 if e.is_current else 1,
-            -(int((e.end_date or ("9999-12" if e.is_current else "0000-00")).replace("-", "")[:6]) if (e.end_date or "0000-00").replace("-", "")[:6].isdigit() else 0),
-            -(int(e.start_date.replace("-", "")[:6]) if e.start_date.replace("-", "")[:6].isdigit() else 0),
+            -(
+                int((e.end_date or ("9999-12" if e.is_current else "0000-00")).replace("-", "")[:6])
+                if (e.end_date or "0000-00").replace("-", "")[:6].isdigit()
+                else 0
+            ),
+            -(
+                int(e.start_date.replace("-", "")[:6])
+                if e.start_date.replace("-", "")[:6].isdigit()
+                else 0
+            ),
             e.id,
         )
     )
@@ -140,7 +148,9 @@ def create_experience(
         employment_type=payload.employment_type.strip() or "full_time",
         location=payload.location.strip(),
         start_date=payload.start_date.strip(),
-        end_date=None if payload.is_current else (payload.end_date.strip() if payload.end_date else None),
+        end_date=None
+        if payload.is_current
+        else (payload.end_date.strip() if payload.end_date else None),
         is_current=payload.is_current,
         short_context=payload.short_context.strip(),
     )
@@ -157,7 +167,9 @@ def get_experience(
 ) -> ExperienceRead:
     exp = session.get(Experience, experience_id)
     if exp is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Experiencia no encontrada.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Experiencia no encontrada."
+        )
     return _load_experience_read(session, exp)
 
 
@@ -169,14 +181,18 @@ def update_experience(
 ) -> ExperienceRead:
     exp = session.get(Experience, experience_id)
     if exp is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Experiencia no encontrada.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Experiencia no encontrada."
+        )
     exp.company = payload.company.strip()
     exp.role_title = payload.role_title.strip()
     exp.employment_type = payload.employment_type.strip() or "full_time"
     exp.location = payload.location.strip()
     exp.start_date = payload.start_date.strip()
     exp.is_current = payload.is_current
-    exp.end_date = None if payload.is_current else (payload.end_date.strip() if payload.end_date else None)
+    exp.end_date = (
+        None if payload.is_current else (payload.end_date.strip() if payload.end_date else None)
+    )
     exp.short_context = payload.short_context.strip()
     session.add(exp)
     session.commit()
@@ -191,7 +207,9 @@ def delete_experience(
 ) -> Response:
     deleted = delete_experience_cascade(session, experience_id)
     if not deleted:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Experiencia no encontrada.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Experiencia no encontrada."
+        )
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
@@ -208,7 +226,9 @@ def create_experience_achievement(
 ) -> AchievementRead:
     exp = session.get(Experience, experience_id)
     if exp is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Experiencia no encontrada.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Experiencia no encontrada."
+        )
 
     ach = Achievement(
         id=payload.id or generate_id(),
@@ -253,7 +273,9 @@ def reorder_experience_achievements(
 ) -> list[AchievementRead]:
     exp = session.get(Experience, experience_id)
     if exp is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Experiencia no encontrada.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Experiencia no encontrada."
+        )
 
     achs = list(
         session.exec(
