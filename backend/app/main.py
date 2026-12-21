@@ -11,6 +11,7 @@ from app.api import (
     certifications,
     education,
     experiences,
+    imports,
     profile,
     projects,
     skills,
@@ -49,6 +50,7 @@ def create_app() -> FastAPI:
     app.include_router(education.router)
     app.include_router(certifications.router)
     app.include_router(skills.router)
+    app.include_router(imports.router)
     app.include_router(views.router)
     app.include_router(sync.router)
 
