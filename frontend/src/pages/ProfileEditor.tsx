@@ -70,6 +70,7 @@ import {
   profileLinkLabel,
   type ProfileLinkField,
 } from "../content/profile-links";
+import { AchievementWordingSuggest } from "../components/AchievementWordingSuggest";
 
 type EditorTab =
   | "bio"
@@ -1604,6 +1605,12 @@ export function ProfileEditor() {
               className="std-input"
             />
           </div>
+          <AchievementWordingSuggest
+            actionText={achAction}
+            metricValue={achMetric}
+            impactSummary={achImpact}
+            onApply={setAchAction}
+          />
           <div>
             <label
               htmlFor="pe-achievement-metrica"

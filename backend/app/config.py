@@ -22,6 +22,8 @@ class Settings(BaseSettings):
     orchestrator_repo: str | None = None
     orchestrator_branch: str = "main"
     github_api_base: str = "https://api.github.com"
+    ollama_base_url: str = "http://127.0.0.1:11434"
+    ollama_model: str = "qwen3.5:4b"
 
     model_config = SettingsConfigDict(
         env_file=(str(REPO_ROOT / ".env"), str(BACKEND_DIR / ".env")),

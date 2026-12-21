@@ -40,6 +40,17 @@ export interface SkillPayload {
   aliases: string[];
 }
 
+export interface AchievementWordingRequest {
+  action_text: string;
+  metric_value?: string | null;
+  impact_summary?: string | null;
+}
+
+export interface AchievementWordingResponse {
+  suggestion: string;
+  model: string;
+}
+
 export interface Profile {
   id: string;
   full_name: string;

@@ -1,6 +1,7 @@
 # Glossary
 
 - **SSOT (Single Source of Truth):** The local SQLite database (`backend/data/career.db`) that holds the canonical career data from which all CV views, JSON exports, and LinkedIn updates are derived.
+- **Ollama:** A program that runs language models on the owner's machine. career-hub calls it on a loopback address to suggest clearer achievement wording, so no career data goes to an outside service.
 - **ProfileContractV1:** The strict Pydantic v2 export schema (`schema_version = "1.0.0"`) written to `data/profile.json`.
 - **JSON Resume:** An open resume format (version 1.0.0) that other resume tools and themes read. `career-hub` can export the profile or one view in it. It is an extra file and never part of the GitHub publish.
 - **Target View (`target_views`):** A named CV variant identified by a unique `slug` (for example `default` or `it-ot-ai`) with optional headline/summary overrides and an ordered list of visible item IDs.
