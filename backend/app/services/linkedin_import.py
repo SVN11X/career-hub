@@ -337,6 +337,12 @@ def _text_key(text: str | None) -> str:
     return re.sub(r"[\s•·▪◦*\-–—]+", "", normalize(text))
 
 
+def _name_key(text: str | None) -> str:
+    """Match names the way the owner writes them in career-hub, where an acronym or exam code in
+    parentheses, such as "(MIT)" or "(DP-700)", is often added to the name LinkedIn has."""
+    return normalize(re.sub(r"\([^)]*\)", " ", text or "")) or normalize(text)
+
+
 def career_hub_description(exp: dict[str, Any]) -> str:
     """The description career-hub generates for LinkedIn: context plus bullets."""
     lines: list[str] = []
@@ -449,8 +455,8 @@ def _compare_education(
             (
                 c
                 for c in current
-                if normalize(c["institution"]) == normalize(item["institution"])
-                and normalize(c["degree"]) == normalize(item["degree"])
+                if _name_key(c["institution"]) == _name_key(item["institution"])
+                and _name_key(c["degree"]) == _name_key(item["degree"])
             ),
             None,
         )
@@ -494,8 +500,8 @@ def _compare_certifications(
             (
                 c
                 for c in current
-                if normalize(c["name"]) == normalize(item["name"])
-                and normalize(c["issuer"]) == normalize(item["issuer"])
+                if _name_key(c["name"]) == _name_key(item["name"])
+                and _name_key(c["issuer"]) == _name_key(item["issuer"])
             ),
             None,
         )
