@@ -8,6 +8,7 @@ All notable changes to `career-hub` are documented in this file. The format foll
 - Adopted `SVN11X/standards` repository layout, `.standard.yml`, generated `AGENTS.md`/`CLAUDE.md`, `DESIGN.md`, `docs/goals.md`, `docs/how-it-works.md`, `docs/glossary.md`, and `docs/decisions/0001-performance-budget.md`.
 - Quality warnings for the Vista Previa panel: LinkedIn length limits for headline, About, role title and experience description, achievements without a metric or with a weak opening verb, and active certifications past their expiry date.
 - Applied `SVN11X/standards` web design tokens with light and dark theme support (`prefers-color-scheme` plus explicit toggle), WCAG 2.2 AA contrast, 44 px primary interactive targets, and `prefers-reduced-motion` support.
+- Added an Importar screen that compares the owner's LinkedIn data export with career-hub and creates only the new items the owner selects. Existing records are never changed.
 - Frontend tests run with the built-in Node test runner (`npm --prefix frontend test`, also part of `make test`), with no new dependency.
 - A view or the master profile can be downloaded as JSON Resume 1.0.0 from the preview (`GET /api/sync/json-resume`). `profile.json`, its hash and the GitHub publish are unchanged.
 - The bio drawer checks every link before saving. A link that is not a full http or https address stops the save, gets a message under its field, and receives focus, and "Más perfiles" opens when the field is inside it.

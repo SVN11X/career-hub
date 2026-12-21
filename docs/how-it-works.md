@@ -20,6 +20,12 @@ flowchart LR
   SYNC --> GH["career-orchestrator (GitHub Git Data API)"]
 ```
 
+## Importing a LinkedIn data export
+
+1. The owner downloads their own export from LinkedIn and uploads the zip or its CSV files in the Importar screen (`frontend/src/pages/ImportCenter.tsx`). The browser sends them as base64 inside JSON to `POST /api/import/linkedin/preview` in `backend/app/api/imports.py`.
+2. `backend/app/services/linkedin_import.py` reads only `Profile.csv`, `Positions.csv`, `Education.csv`, `Certifications.csv` and `Skills.csv`, ignores every other file, and compares them with the data in SQLite. The result lists new items, matched items with the fields that differ, and career-hub items missing from LinkedIn.
+3. The owner selects new items and `POST /api/import/linkedin/apply` creates only those records. It never updates or deletes an existing record. See `docs/decisions/0004-linkedin-export-import.md`.
+
 ## Where to start reading
 
 - Backend entry point: `backend/app/main.py`
