@@ -145,3 +145,89 @@ def test_experience_description_at_limit_does_not_warn() -> None:
         )
         == []
     )
+
+
+def _only(achievement: AchievementV1) -> ProfileContractV1:
+    return _contract(experiences=[_experience(achievements=[achievement])])
+
+
+def test_achievement_without_metric_or_digit_warns() -> None:
+    weak = _achievement(
+        action_text="Mejoré el pipeline de datos", metric_value=None, impact_summary="Más rápido"
+    )
+    found = _by_code(compute_quality_warnings(_only(weak)), "achievement_no_metric")
+    assert len(found) == 1
+    assert found[0].severity == "warning"
+    assert found[0].item_id == "ach-1"
+
+
+def test_achievement_with_metric_or_digit_does_not_warn() -> None:
+    with_metric = _achievement(action_text="Mejoré el pipeline", metric_value="40%")
+    with_digit_in_action = _achievement(action_text="Migré 12 servicios", metric_value=None)
+    with_digit_in_impact = _achievement(
+        action_text="Mejoré el pipeline", metric_value=None, impact_summary="Bajó a 3 minutos"
+    )
+    for ach in (with_metric, with_digit_in_action, with_digit_in_impact):
+        assert _by_code(compute_quality_warnings(_only(ach)), "achievement_no_metric") == []
+
+
+def test_blank_metric_value_counts_as_missing() -> None:
+    ach = _achievement(action_text="Mejoré el pipeline", metric_value="  ")
+    assert len(_by_code(compute_quality_warnings(_only(ach)), "achievement_no_metric")) == 1
+
+
+def test_weak_openers_warn_ignoring_case_and_accents() -> None:
+    openers = [
+        "Ayude con el despliegue 5",
+        "APOYÉ al equipo 5",
+        "Participé en reuniones 5",
+        "Colaboré en el proyecto 5",
+        "Responsable de la plataforma 5",
+        "Encargado de soporte 5",
+        "A cargo de la migración 5",
+        "Trabajé en el backend 5",
+        "Fui parte de un equipo 5",
+        "Helped with deployment 5",
+        "Assisted the team 5",
+        "Worked on the backend 5",
+        "Responsible for the platform 5",
+        "Participated in meetings 5",
+        "Involved in the migration 5",
+    ]
+    for text in openers:
+        found = _by_code(
+            compute_quality_warnings(_only(_achievement(action_text=text))),
+            "achievement_weak_opener",
+        )
+        assert len(found) == 1, text
+
+
+def test_strong_opener_does_not_warn() -> None:
+    found = _by_code(
+        compute_quality_warnings(_only(_achievement(action_text="Ayudantía no cuenta 5"))),
+        "achievement_weak_opener",
+    )
+    assert found == []
+    strong = _achievement(action_text="Diseñé la plataforma 5")
+    assert _by_code(compute_quality_warnings(_only(strong)), "achievement_weak_opener") == []
+
+
+def test_achievement_checks_respect_the_view_filter() -> None:
+    bad = _achievement(
+        action_text="Ayudé con tareas", metric_value=None, achievement_id="ach-hidden"
+    )
+    good = _achievement(achievement_id="ach-shown")
+    view = TargetViewV1(
+        id="v1",
+        slug="data",
+        display_name="Data",
+        include_ids=["exp-1", "ach-shown"],
+    )
+    contract = _contract(experiences=[_experience(achievements=[bad, good])], views={"data": view})
+
+    unfiltered = compute_quality_warnings(contract)
+    filtered = compute_quality_warnings(contract, view_slug="data")
+
+    assert len(_by_code(unfiltered, "achievement_weak_opener")) == 1
+    assert _by_code(filtered, "achievement_weak_opener") == []
+    assert _by_code(filtered, "achievement_no_metric") == []

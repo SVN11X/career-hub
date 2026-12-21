@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -41,6 +42,25 @@ LINKEDIN_HEADLINE_LIMIT = 220
 LINKEDIN_ABOUT_LIMIT = 2600
 LINKEDIN_ROLE_TITLE_LIMIT = 100
 LINKEDIN_EXPERIENCE_DESCRIPTION_LIMIT = 2000
+
+# Compared without case and accents. Edit this list to tune the weak-opener rule.
+WEAK_ACHIEVEMENT_OPENERS = (
+    "ayude",
+    "apoye",
+    "participe",
+    "colabore en",
+    "responsable de",
+    "encargado de",
+    "a cargo de",
+    "trabaje en",
+    "fui parte de",
+    "helped",
+    "assisted",
+    "worked on",
+    "responsible for",
+    "participated in",
+    "involved in",
+)
 
 PROJECT_STATUS_RANK: dict[str, int] = {"active": 0, "completed": 1, "archived": 2}
 ITEM_TYPE_ORDER: dict[str, int] = {
@@ -387,6 +407,18 @@ def _is_valid_http_url(url: str) -> bool:
     return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
 
 
+def _fold(text: str) -> str:
+    decomposed = unicodedata.normalize("NFD", text.strip().lower())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def _starts_with_weak_opener(action_text: str) -> bool:
+    folded = _fold(action_text)
+    return any(
+        folded == opener or folded.startswith(opener + " ") for opener in WEAK_ACHIEVEMENT_OPENERS
+    )
+
+
 def _linkedin_experience_description(exp: ExperienceV1, achievements: list[AchievementV1]) -> str:
     """Text pasted into LinkedIn's description field: context plus bullets, no header or location."""
     # diff_engine imports this module, so the bullet formatter is imported on use.
@@ -504,6 +536,35 @@ def compute_quality_warnings(
                     ),
                 )
             )
+        for ach in visible_achievements:
+            if not (ach.metric_value or "").strip() and not any(
+                ch.isdigit() for ch in f"{ach.action_text} {ach.impact_summary or ''}"
+            ):
+                warnings.append(
+                    QualityWarning(
+                        code="achievement_no_metric",
+                        severity="warning",
+                        section="experiences",
+                        item_id=ach.id,
+                        message=(
+                            f"El logro '{ach.action_text[:60]}' de '{exp.role_title} @ {exp.company}' "
+                            "no tiene métrica ni cifra."
+                        ),
+                    )
+                )
+            if _starts_with_weak_opener(ach.action_text):
+                warnings.append(
+                    QualityWarning(
+                        code="achievement_weak_opener",
+                        severity="warning",
+                        section="experiences",
+                        item_id=ach.id,
+                        message=(
+                            f"El logro '{ach.action_text[:60]}' de '{exp.role_title} @ {exp.company}' "
+                            "empieza con un verbo débil. Usa un verbo de acción concreto."
+                        ),
+                    )
+                )
         description_length = len(_linkedin_experience_description(exp, visible_achievements))
         if description_length > LINKEDIN_EXPERIENCE_DESCRIPTION_LIMIT:
             warnings.append(
