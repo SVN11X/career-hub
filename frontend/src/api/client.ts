@@ -225,6 +225,21 @@ export const api = {
     const query = viewSlug ? `?view_slug=${encodeURIComponent(viewSlug)}` : "";
     return request<SyncPreviewResponse>(`/api/sync/preview${query}`);
   },
+  downloadJsonResume: async (viewSlug?: string): Promise<Blob> => {
+    const query = viewSlug ? `?view_slug=${encodeURIComponent(viewSlug)}` : "";
+    const response = await fetch(`${API_BASE}/api/sync/json-resume${query}`);
+    if (!response.ok) {
+      let detail = `Error HTTP ${response.status}`;
+      try {
+        const data = (await response.json()) as { detail?: string };
+        if (data.detail) detail = data.detail;
+      } catch {
+        // Keep the generic message when the body is not JSON.
+      }
+      throw new ApiError(response.status, detail);
+    }
+    return response.blob();
+  },
   getSyncDiff: () => request<DiffResult>("/api/sync/diff"),
   publishSync: (payload: PublishRequest) =>
     request<PublishResponse>("/api/sync/publish", {

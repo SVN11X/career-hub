@@ -27,6 +27,10 @@ flowchart LR
 - Export contract and determinism: `backend/app/contracts/profile_v1.py`, `backend/app/services/exporter.py`
 - Frontend entry point and API client: `frontend/src/App.tsx`, `frontend/src/api/client.ts`
 
+## JSON Resume export
+
+`GET /api/sync/json-resume` compiles the contract and maps it to JSON Resume 1.0.0 in `backend/app/services/json_resume.py`. With `view_slug`, the view's headline, summary, selection and order apply. The file is served as an attachment (`resume-<slug>.json`) and is never stored, hashed or published. The preview page has a button for it.
+
 ## Parts and layout
 
 - `backend/`: Python 3.12 FastAPI + SQLModel + Alembic service (`software` profile).
