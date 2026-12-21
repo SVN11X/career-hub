@@ -12,6 +12,7 @@ All notable changes to `career-hub` are documented in this file. The format foll
 - Profile link fields for Microsoft Learn, Kaggle, Hugging Face, ORCID and Google Scholar, under a collapsible "Más perfiles (opcional)" group in the bio drawer. The keys are shared with career-orchestrator and cv-generator (`docs/decisions/0002-profile-link-keys.md`).
 
 ### Changed
+- Every form label in the profile editor and the view builder is now tied to its field with `htmlFor` and `id`, so screen readers announce the field name.
 - The bio drawer keeps link keys it does not show, so saving never drops a stored link. Link pills and the CV preview show readable names instead of raw keys, and every link field has an associated label.
 - `linkedin_sync.md` no longer uses em dashes. An achievement joins its action and impact with a period, a project reads `Name: tagline`, and certifications and education use commas.
 - The quality warning for an invalid profile link names the URL and no longer shows the internal link key.
