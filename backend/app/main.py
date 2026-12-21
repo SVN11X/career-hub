@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.api import (
+    assist,
     certifications,
     education,
     experiences,
@@ -51,6 +52,7 @@ def create_app() -> FastAPI:
     app.include_router(skills.router)
     app.include_router(views.router)
     app.include_router(sync.router)
+    app.include_router(assist.router)
 
     @app.get("/api/health", tags=["health"])
     def healthcheck() -> dict[str, str]:
