@@ -22,8 +22,8 @@ flowchart LR
 
 ## Importing a LinkedIn data export
 
-1. The owner downloads their own export from LinkedIn and uploads the zip or its CSV files in the Importar screen (`frontend/src/pages/ImportCenter.tsx`). The browser sends them as base64 inside JSON to `POST /api/import/linkedin/preview` in `backend/app/api/imports.py`.
-2. `backend/app/services/linkedin_import.py` reads only `Profile.csv`, `Positions.csv`, `Education.csv`, `Certifications.csv` and `Skills.csv`, ignores every other file, and compares them with the data in SQLite. The result lists new items, matched items with the fields that differ, and career-hub items missing from LinkedIn.
+1. The owner downloads their own export from LinkedIn and uploads the zip or its CSV files in the Importar screen (`frontend/src/pages/ImportCenter.tsx`). The browser sends them as base64 inside JSON to `POST /api/import/linkedin/preview` in `backend/app/api/imports.py`. LinkedIn's "Perfil" option only includes `Profile.csv` (checked with a real export on 2026-12-21), so positions, education, skills and certifications need the larger archive.
+2. `backend/app/services/linkedin_import.py` reads only `Profile.csv`, `Positions.csv`, `Education.csv`, `Certifications.csv` and `Skills.csv`, ignores every other file, and compares them with the data in SQLite. The result lists new items, matched items with the fields that differ, and career-hub items missing from LinkedIn. The export drops every line break from text fields, so text comparisons ignore spacing and bullet marks.
 3. The owner selects new items and `POST /api/import/linkedin/apply` creates only those records. It never updates or deletes an existing record. See `docs/decisions/0004-linkedin-export-import.md`.
 
 ## Where to start reading

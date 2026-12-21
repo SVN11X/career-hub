@@ -279,8 +279,9 @@ export function ImportCenter() {
         </h1>
         <p className="max-w-prose text-sm text-[var(--muted)]">
           Descarga tu copia en LinkedIn: Configuración, Privacidad de datos, Obtener una copia de
-          tus datos. Sube el zip o los CSV, compara y elige qué agregar. Nada existente se
-          modifica ni se borra.
+          tus datos. Elige el archivo de datos más grande, porque la opción Perfil solo trae el
+          titular y el resumen, sin cargos, educación ni aptitudes. Sube el zip o los CSV, compara
+          y elige qué agregar. Nada existente se modifica ni se borra.
         </p>
         <div className="space-y-1.5">
           <label htmlFor="linkedin-export-files" className="block text-sm font-semibold">
