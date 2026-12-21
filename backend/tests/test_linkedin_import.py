@@ -1,13 +1,14 @@
 from __future__ import annotations
 
 import base64
+import csv
 import io
 import zipfile
 
 from fastapi.testclient import TestClient
 from sqlmodel import Session, select
 
-from app.models import Achievement, Certification, Education, Experience, Skill
+from app.models import Achievement, Certification, Education, Experience, Profile, Skill
 from app.services.linkedin_import import (
     ParsedDate,
     collect_csvs,
@@ -281,3 +282,77 @@ def test_apply_creates_only_selected_new_items_and_never_touches_existing(
     assert [
         (e.institution, e.start_date, e.end_date) for e in db_session.exec(select(Education))
     ] == [("Universidad Demo", "2012", "2016")]
+
+
+def _preview(api_client: TestClient, files: dict[str, str]) -> dict:
+    zipped = make_zip(files)
+    return api_client.post(
+        "/api/import/linkedin/preview", json={"files": [payload("export.zip", zipped)]}
+    ).json()["sections"]
+
+
+def _csv(header: list[str], row: list[str]) -> str:
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(header)
+    writer.writerow(row)
+    return buffer.getvalue()
+
+
+def test_dropped_line_breaks_in_the_export_are_not_differences(
+    api_client: TestClient, db_session: Session
+) -> None:
+    api_client.get("/api/profile")
+    profile = db_session.exec(select(Profile)).first()
+    profile.default_headline = "Data person"
+    profile.summary = "First paragraph.\n\nStack:\n\u2022 Python\n\u2022 SQL"
+    db_session.add(profile)
+    exp = Experience(
+        profile_id=profile.id,
+        company="Acme Labs",
+        role_title="Data Engineer",
+        start_date="2021-03",
+        is_current=True,
+        short_context="Owns pipelines.",
+    )
+    db_session.add(exp)
+    db_session.add(
+        Achievement(
+            parent_type="experience", parent_id=exp.id, action_text="Cut cost", metric_value="30%"
+        )
+    )
+    db_session.commit()
+
+    profile_csv = _csv(
+        ["First Name", "Last Name", "Headline", "Summary", "Geo Location"],
+        ["", "", "Data person", "First paragraph.Stack:\u2022 Python\u2022 SQL", ""],
+    )
+    positions_csv = _csv(
+        ["Company Name", "Title", "Description", "Location", "Started On", "Finished On"],
+        ["Acme Labs", "Data Engineer", "Owns pipelines.- Cut cost [30%]", "", "Mar 2021", ""],
+    )
+    sections = _preview(api_client, {"Profile.csv": profile_csv, "Positions.csv": positions_csv})
+
+    profile_fields = [d["field"] for d in sections["profile"]["matched"][0]["differences"]]
+    assert "summary" not in profile_fields
+    exp_fields = [d["field"] for d in sections["experiences"]["matched"][0]["differences"]]
+    assert "description" not in exp_fields
+
+
+def test_real_text_changes_are_still_differences(
+    api_client: TestClient, db_session: Session
+) -> None:
+    api_client.get("/api/profile")
+    profile = db_session.exec(select(Profile)).first()
+    profile.summary = "First paragraph.\n\nStack:\n\u2022 Python"
+    db_session.add(profile)
+    db_session.commit()
+
+    profile_csv = _csv(
+        ["First Name", "Last Name", "Headline", "Summary", "Geo Location"],
+        ["", "", "", "First paragraph.Stack:\u2022 Python\u2022 SQL", ""],
+    )
+    sections = _preview(api_client, {"Profile.csv": profile_csv})
+
+    profile_fields = [d["field"] for d in sections["profile"]["matched"][0]["differences"]]
+    assert "summary" in profile_fields

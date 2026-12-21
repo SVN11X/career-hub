@@ -331,9 +331,10 @@ def _same_start(linkedin: ParsedDate | None, stored: str) -> bool:
     return bool(linkedin.year) and stored[:4] == linkedin.year
 
 
-def _flatten(text: str) -> str:
-    lines = [re.sub(r"^[\s•*·\-–]+", "", line) for line in (text or "").splitlines()]
-    return normalize(" ".join(line for line in lines if line.strip()))
+def _text_key(text: str | None) -> str:
+    """Compare text as LinkedIn exports it. The export drops line breaks, so spacing and bullet
+    marks never count as a difference."""
+    return re.sub(r"[\s•·▪◦*\-–—]+", "", normalize(text))
 
 
 def career_hub_description(exp: dict[str, Any]) -> str:
@@ -348,7 +349,7 @@ def career_hub_description(exp: dict[str, Any]) -> str:
 def _diff(
     field: str, linkedin: str, careerhub: str, *, loose: bool = True
 ) -> dict[str, str] | None:
-    same = normalize(linkedin) == normalize(careerhub) if loose else linkedin == careerhub
+    same = _text_key(linkedin) == _text_key(careerhub) if loose else linkedin == careerhub
     if same:
         return None
     return {"field": field, "linkedin": linkedin, "careerhub": careerhub}
@@ -428,7 +429,7 @@ def _compare_experiences(
             if d
         ]
         local = career_hub_description(hit)
-        if _flatten(item["description"]) != _flatten(local):
+        if _text_key(item["description"]) != _text_key(local):
             diffs.append(
                 {"field": "description", "linkedin": item["description"], "careerhub": local}
             )
