@@ -74,10 +74,7 @@ def create_app() -> FastAPI:
             if full_path.startswith(("api/", "docs", "redoc", "openapi.json")):
                 raise HTTPException(status_code=404, detail="Not found")
             candidate = (FRONTEND_DIST_DIR / full_path).resolve()
-            if (
-                candidate.is_file()
-                and FRONTEND_DIST_DIR.resolve() in candidate.parents
-            ):
+            if candidate.is_file() and FRONTEND_DIST_DIR.resolve() in candidate.parents:
                 return FileResponse(candidate)
             return FileResponse(index_file, headers=no_cache_headers)
 

@@ -59,7 +59,11 @@ def create_skill(
     validate_skill_category(payload.category)
     clean_name = payload.name.strip()
     existing = next(
-        (s for s in session.exec(select(Skill)).all() if s.name.strip().lower() == clean_name.lower()),
+        (
+            s
+            for s in session.exec(select(Skill)).all()
+            if s.name.strip().lower() == clean_name.lower()
+        ),
         None,
     )
     if existing is not None:

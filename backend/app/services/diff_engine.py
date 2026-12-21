@@ -41,8 +41,9 @@ class DiffResult(BaseModel):
 
 def get_latest_snapshot(session: Session) -> PublishSnapshot | None:
     return session.exec(
-        select(PublishSnapshot)
-        .order_by(col(PublishSnapshot.published_at).desc(), col(PublishSnapshot.id).desc())
+        select(PublishSnapshot).order_by(
+            col(PublishSnapshot.published_at).desc(), col(PublishSnapshot.id).desc()
+        )
     ).first()
 
 
@@ -281,7 +282,9 @@ def compute_diff_against_payload(
     changed_contact = [
         k for k in other_identity_keys if prev_identity.get(k) != curr_identity.get(k)
     ]
-    if changed_contact and not (is_initial and not any(curr_identity.get(k) for k in other_identity_keys)):
+    if changed_contact and not (
+        is_initial and not any(curr_identity.get(k) for k in other_identity_keys)
+    ):
         changed_sections.append("identity")
         diff_items.append(
             DiffItem(
@@ -379,13 +382,13 @@ def compute_diff_against_payload(
         diff_items.extend(skill_diffs)
         curr_skill_names = [s["name"] for s in curr.get("skills_catalog", [])]
         if curr_skill_names:
-            added_names = [
-                d.label.split(" (")[0] for d in skill_diffs if d.change_type == "added"
-            ]
+            added_names = [d.label.split(" (")[0] for d in skill_diffs if d.change_type == "added"]
             removed_names = [
                 d.label.split(" (")[0] for d in skill_diffs if d.change_type == "removed"
             ]
-            lines = [f"Lista completa de Skills ({len(curr_skill_names)}): {', '.join(curr_skill_names)}"]
+            lines = [
+                f"Lista completa de Skills ({len(curr_skill_names)}): {', '.join(curr_skill_names)}"
+            ]
             if added_names:
                 lines.append(f"Nuevas para añadir en LinkedIn: {', '.join(added_names)}")
             if removed_names:
@@ -473,9 +476,7 @@ def compute_diff_against_latest(
     except json.JSONDecodeError:
         prev_payload = {}
 
-    published_at_str = (
-        latest.published_at.isoformat() if latest.published_at is not None else None
-    )
+    published_at_str = latest.published_at.isoformat() if latest.published_at is not None else None
     return compute_diff_against_payload(
         current_bundle,
         prev_payload,

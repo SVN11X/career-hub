@@ -54,7 +54,9 @@ class Profile(SQLModel, table=True):
         return {str(k): str(v) for k, v in data.items() if v is not None and str(v).strip()}
 
     def set_links(self, links: dict[str, str | None]) -> None:
-        cleaned = {str(k): str(v).strip() for k, v in links.items() if v is not None and str(v).strip()}
+        cleaned = {
+            str(k): str(v).strip() for k, v in links.items() if v is not None and str(v).strip()
+        }
         self.links_json = json.dumps(cleaned, sort_keys=True, ensure_ascii=False)
 
 

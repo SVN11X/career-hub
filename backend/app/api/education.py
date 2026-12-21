@@ -54,8 +54,16 @@ def list_education(session: Session = Depends(get_session)) -> list[EducationRea
     items = list(session.exec(select(Education).where(Education.profile_id == profile.id)).all())
     items.sort(
         key=lambda ed: (
-            -(int((ed.end_date or "9999-12").replace("-", "")[:6]) if (ed.end_date or "9999-12").replace("-", "")[:6].isdigit() else 0),
-            -(int(ed.start_date.replace("-", "")[:6]) if ed.start_date.replace("-", "")[:6].isdigit() else 0),
+            -(
+                int((ed.end_date or "9999-12").replace("-", "")[:6])
+                if (ed.end_date or "9999-12").replace("-", "")[:6].isdigit()
+                else 0
+            ),
+            -(
+                int(ed.start_date.replace("-", "")[:6])
+                if ed.start_date.replace("-", "")[:6].isdigit()
+                else 0
+            ),
             ed.id,
         )
     )
@@ -93,7 +101,9 @@ def update_education(
 ) -> EducationRead:
     ed = session.get(Education, education_id)
     if ed is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Educación no encontrada.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Educación no encontrada."
+        )
 
     ed.institution = payload.institution.strip()
     ed.degree = payload.degree.strip()
@@ -115,6 +125,8 @@ def delete_education(
 ) -> Response:
     deleted = delete_education_cascade(session, education_id)
     if not deleted:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Educación no encontrada.")
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND, detail="Educación no encontrada."
+        )
     session.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)

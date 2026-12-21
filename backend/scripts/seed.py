@@ -78,7 +78,13 @@ def seed_database(session: Session) -> dict[str, int]:
         ("skill-spark", "Apache Spark", "data", 4, ["PySpark", "Spark SQL"]),
         ("skill-llm", "LLM Systems", "ai", 4, ["RAG", "AI Agents", "Prompt Engineering"]),
         ("skill-pytorch", "PyTorch", "ai", 3, ["Deep Learning", "Torch"]),
-        ("skill-leadership", "Technical Leadership", "soft", 4, ["Mentoring", "Architecture Review"]),
+        (
+            "skill-leadership",
+            "Technical Leadership",
+            "soft",
+            4,
+            ["Mentoring", "Architecture Review"],
+        ),
     ]
     for sid, name, category, proficiency, aliases in skills_data:
         _upsert(

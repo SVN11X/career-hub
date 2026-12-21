@@ -35,3 +35,4 @@ build-front:
 
 lint:
 	$(UV) run --directory backend ruff check app scripts tests
+	$(UV) run --directory backend ruff format --check .

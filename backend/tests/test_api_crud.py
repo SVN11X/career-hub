@@ -131,7 +131,12 @@ def test_experience_achievements_reorder_views_and_cascade_delete(
         json={
             "selections": [
                 {"item_type": "experience", "item_id": exp_id, "sort_order": 1, "is_visible": True},
-                {"item_type": "achievement", "item_id": ach1_id, "sort_order": 2, "is_visible": True},
+                {
+                    "item_type": "achievement",
+                    "item_id": ach1_id,
+                    "sort_order": 2,
+                    "is_visible": True,
+                },
             ]
         },
     )
@@ -225,7 +230,9 @@ def test_projects_education_certifications_crud_and_cascade(
     assert (
         list(
             db_session.exec(
-                select(ItemSkill).where(ItemSkill.item_type == "project", ItemSkill.item_id == proj_id)
+                select(ItemSkill).where(
+                    ItemSkill.item_type == "project", ItemSkill.item_id == proj_id
+                )
             ).all()
         )
         == []

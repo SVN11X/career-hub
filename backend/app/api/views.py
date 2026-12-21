@@ -97,9 +97,7 @@ def _clear_other_defaults(session: Session, exclude_view_id: str) -> None:
 
 
 def _load_view_read(session: Session, view: TargetView) -> TargetViewRead:
-    sels = list(
-        session.exec(select(ViewSelection).where(ViewSelection.view_id == view.id)).all()
-    )
+    sels = list(session.exec(select(ViewSelection).where(ViewSelection.view_id == view.id)).all())
     sels.sort(key=lambda s: (s.sort_order, s.item_type, s.item_id))
     return TargetViewRead(
         id=view.id,
@@ -200,9 +198,7 @@ def create_view(
                 detail="Vista origen para duplicar no encontrada.",
             )
         source_sels = list(
-            session.exec(
-                select(ViewSelection).where(ViewSelection.view_id == source_view.id)
-            ).all()
+            session.exec(select(ViewSelection).where(ViewSelection.view_id == source_view.id)).all()
         )
         for src in source_sels:
             session.add(

@@ -31,25 +31,44 @@ def test_github_atomic_commit_sequence_and_snapshot(
         body = json.loads(request.content.decode("utf-8")) if request.content else None
         calls.append((request.method, request.url.path, body))
 
-        if request.method == "GET" and request.url.path == "/repos/acme/career-orchestrator/git/ref/heads/main":
+        if (
+            request.method == "GET"
+            and request.url.path == "/repos/acme/career-orchestrator/git/ref/heads/main"
+        ):
             return httpx.Response(200, json={"object": {"sha": "base_commit_sha_111"}})
-        if request.method == "GET" and request.url.path == "/repos/acme/career-orchestrator/git/commits/base_commit_sha_111":
+        if (
+            request.method == "GET"
+            and request.url.path
+            == "/repos/acme/career-orchestrator/git/commits/base_commit_sha_111"
+        ):
             return httpx.Response(200, json={"tree": {"sha": "base_tree_sha_222"}})
-        if request.method == "POST" and request.url.path == "/repos/acme/career-orchestrator/git/blobs":
+        if (
+            request.method == "POST"
+            and request.url.path == "/repos/acme/career-orchestrator/git/blobs"
+        ):
             blob_counter += 1
             return httpx.Response(201, json={"sha": f"blob_sha_{blob_counter}"})
-        if request.method == "POST" and request.url.path == "/repos/acme/career-orchestrator/git/trees":
+        if (
+            request.method == "POST"
+            and request.url.path == "/repos/acme/career-orchestrator/git/trees"
+        ):
             assert body is not None
             assert body["base_tree"] == "base_tree_sha_222"
             paths = [entry["path"] for entry in body["tree"]]
             assert paths == ["data/profile.json", "outputs/linkedin_sync.md"]
             return httpx.Response(201, json={"sha": "new_tree_sha_333"})
-        if request.method == "POST" and request.url.path == "/repos/acme/career-orchestrator/git/commits":
+        if (
+            request.method == "POST"
+            and request.url.path == "/repos/acme/career-orchestrator/git/commits"
+        ):
             assert body is not None
             assert body["tree"] == "new_tree_sha_333"
             assert body["parents"] == ["base_commit_sha_111"]
             return httpx.Response(201, json={"sha": "new_commit_sha_444"})
-        if request.method == "PATCH" and request.url.path == "/repos/acme/career-orchestrator/git/refs/heads/main":
+        if (
+            request.method == "PATCH"
+            and request.url.path == "/repos/acme/career-orchestrator/git/refs/heads/main"
+        ):
             assert body is not None
             assert body == {"sha": "new_commit_sha_444", "force": False}
             return httpx.Response(200, json={"object": {"sha": "new_commit_sha_444"}})

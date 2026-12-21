@@ -75,7 +75,11 @@ def list_certifications(session: Session = Depends(get_session)) -> list[Certifi
     )
     certs.sort(
         key=lambda c: (
-            -(int(c.issue_date.replace("-", "")[:6]) if c.issue_date.replace("-", "")[:6].isdigit() else 0),
+            -(
+                int(c.issue_date.replace("-", "")[:6])
+                if c.issue_date.replace("-", "")[:6].isdigit()
+                else 0
+            ),
             c.id,
         )
     )
