@@ -66,7 +66,7 @@ def normalize(text: str | None) -> str:
 
 
 def parse_date(raw: str | None) -> ParsedDate | None:
-    """Read 'Mar 2021', '2021-03-15', '03/2021' or '2021'. Never invent a month."""
+    """Read 'Mar 2021', '2021-03-15', '03/2021' or '2021'. A bare year stays a year."""
     value = (raw or "").strip()
     if not value:
         return None
@@ -174,8 +174,6 @@ def _get(row: dict[str, str], *names: str) -> str:
 def _date_problem(label: str, parsed: ParsedDate | None, raw: str) -> str | None:
     if raw.strip() and parsed is None:
         return f"{label}: no se reconoce la fecha '{raw}'."
-    if parsed is not None and parsed.month is None:
-        return f"{label}: LinkedIn solo trae el año ({parsed.year}) y falta el mes."
     return None
 
 
@@ -314,10 +312,15 @@ def parse_export(files: list[tuple[str, bytes]]) -> dict[str, Any]:
     return parsed
 
 
-def _date_label(parsed: ParsedDate | None) -> str:
+def date_value(parsed: ParsedDate | None) -> str | None:
+    """The stored date: YYYY-MM, or YYYY when LinkedIn gives no month."""
     if parsed is None:
-        return ""
-    return parsed.month or parsed.year or ""
+        return None
+    return parsed.month or parsed.year
+
+
+def _date_label(parsed: ParsedDate | None) -> str:
+    return date_value(parsed) or ""
 
 
 def _same_start(linkedin: ParsedDate | None, stored: str) -> bool:

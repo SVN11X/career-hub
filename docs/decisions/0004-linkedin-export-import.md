@@ -16,7 +16,7 @@ The owner keeps career data in career-hub and in LinkedIn, and cannot see where 
 - Send files as JSON with base64 content instead of multipart. FastAPI needs the `python-multipart` package for multipart, and a new dependency needs its own decision.
 - Read only `Profile.csv`, `Positions.csv`, `Education.csv`, `Certifications.csv` and `Skills.csv`. They map to data career-hub stores. Other files in the zip (messages, connections, contacts) hold other people's data and are ignored without being parsed.
 - Refuse uploads above 10 MB in total or 5 MB per file inside a zip, with a Spanish message.
-- Never invent a month. A date with only a year makes the item not importable, with the reason shown.
+- Never invent a month. A date with only a year is stored as YYYY, because the API accepts any date of 4 or more characters. A date that cannot be parsed, or a missing required date, makes the item not importable, with the reason shown.
 - Match experiences by company, title and start month, education by institution and degree, certifications by name and issuer, and skills by name or alias, all ignoring case and accents.
 - Header names come from an open-source parser and are not confirmed against a real export. Headers match ignoring case and spacing, and the header row is searched instead of assumed.
 

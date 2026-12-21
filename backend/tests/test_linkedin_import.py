@@ -79,17 +79,21 @@ def test_bom_other_case_headers_and_preface_lines() -> None:
     assert parsed["experiences"][0]["start"] == ParsedDate("2021-03", None)
 
 
-def test_year_only_start_is_not_importable(api_client: TestClient) -> None:
+def test_year_only_start_is_importable_and_unparsable_is_not(api_client: TestClient) -> None:
+    positions = POSITIONS + "Umbrella,Tester,,Lima,sometime,\n"
     resp = api_client.post(
         "/api/import/linkedin/preview",
-        json={"files": [payload("Positions.csv", POSITIONS.encode())]},
+        json={"files": [payload("Positions.csv", positions.encode())]},
     )
     assert resp.status_code == 200
     new = {n["label"]: n for n in resp.json()["sections"]["experiences"]["new"]}
-    assert new["Data Engineer en Acme Labs"]["importable"] is True
     intern = new["Intern en Initech"]
-    assert intern["importable"] is False
-    assert "falta el mes" in intern["reason"]
+    assert intern["importable"] is True
+    assert intern["fields"]["start_date"] == "2016"
+    assert intern["fields"]["end_date"] == "2017"
+    bad = new["Tester en Umbrella"]
+    assert bad["importable"] is False
+    assert "no se reconoce" in bad["reason"]
 
 
 def test_preview_compares_every_section(api_client: TestClient, db_session: Session) -> None:
@@ -245,20 +249,25 @@ def test_apply_creates_only_selected_new_items_and_never_touches_existing(
     )
     assert resp.status_code == 200
     body = resp.json()
-    assert sorted(body["created"]) == sorted([globex, "skills:python"])
+    assert sorted(body["created"]) == sorted(
+        [
+            globex,
+            "experiences:initech|intern|2016",
+            "education:universidad demo|bsc",
+            "skills:python",
+        ]
+    )
     reasons = {s["key"]: s["reason"] for s in body["skipped"]}
     assert "Ya existe" in reasons["experiences:acme labs|data engineer|2021-03"]
-    assert "falta el mes" in reasons["experiences:initech|intern|2016"]
-    assert "falta el mes" in reasons["education:universidad demo|bsc"]
     assert "No está" in reasons["skills:nope"]
 
     db_session.expire_all()
     experiences = db_session.exec(select(Experience)).all()
-    assert len(experiences) == 2
+    assert len(experiences) == 3
     kept = db_session.get(Experience, existing_id)
     assert kept is not None
     assert kept.short_context == "Original text"
-    created = next(e for e in experiences if e.id != existing_id)
+    created = next(e for e in experiences if e.company == "Globex")
     assert (created.start_date, created.end_date, created.is_current) == (
         "2018-05",
         "2020-06",
@@ -267,4 +276,8 @@ def test_apply_creates_only_selected_new_items_and_never_touches_existing(
     assert created.employment_type == "full_time"
     assert created.short_context == "Reports"
     assert [s.name for s in db_session.exec(select(Skill)).all()] == ["Python"]
-    assert db_session.exec(select(Education)).all() == []
+    intern = next(e for e in experiences if e.company == "Initech")
+    assert (intern.start_date, intern.end_date) == ("2016", "2017")
+    assert [
+        (e.institution, e.start_date, e.end_date) for e in db_session.exec(select(Education))
+    ] == [("Universidad Demo", "2012", "2016")]

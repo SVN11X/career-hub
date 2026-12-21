@@ -12,6 +12,7 @@ from app.services.exporter import ensure_default_profile
 from app.services.linkedin_import import (
     ImportInputError,
     compare_export,
+    date_value,
     decode_files,
     parse_export,
 )
@@ -135,8 +136,8 @@ def _create_item(session: Session, profile_id: str, section: str, item: dict[str
                 company=item["company"],
                 role_title=item["title"],
                 location=item["location"],
-                start_date=item["start"].month,
-                end_date=end.month if end else None,
+                start_date=date_value(item["start"]),
+                end_date=date_value(end),
                 is_current=end is None,
                 short_context=item["description"],
             )
@@ -148,8 +149,8 @@ def _create_item(session: Session, profile_id: str, section: str, item: dict[str
                 institution=item["institution"],
                 degree=item["degree"],
                 field_of_study=item["field_of_study"],
-                start_date=item["start"].month,
-                end_date=item["end"].month if item["end"] else None,
+                start_date=date_value(item["start"]),
+                end_date=date_value(item["end"]),
                 honors=item["honors"] or None,
             )
         )
@@ -159,8 +160,8 @@ def _create_item(session: Session, profile_id: str, section: str, item: dict[str
                 profile_id=profile_id,
                 name=item["name"],
                 issuer=item["issuer"],
-                issue_date=item["start"].month,
-                expiry_date=item["end"].month if item["end"] else None,
+                issue_date=date_value(item["start"]),
+                expiry_date=date_value(item["end"]),
                 credential_id=item["credential_id"] or None,
                 credential_url=item["credential_url"] or None,
             )
