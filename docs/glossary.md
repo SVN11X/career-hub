@@ -5,5 +5,6 @@
 - **Target View (`target_views`):** A named CV variant identified by a unique `slug` (for example `default` or `it-ot-ai`) with optional headline/summary overrides and an ordered list of visible item IDs.
 - **View Selection (`view_selections`):** A mapping row linking a `TargetView` to a specific entity (`experience`, `achievement`, `project`, `education`, `certification`, or `skill`) with `sort_order` and `is_visible`.
 - **ItemSkill (`item_skills`):** A polymorphic join linking an achievement, project, or certification to an entry in the `skills` catalog.
+- **Achievement date (`achieved_on`):** Optional `YYYY-MM` or `YYYY-MM-DD` text on an achievement that says when it happened. It is in the contract only when set, and it never appears in LinkedIn blocks.
 - **Publish Snapshot (`publish_snapshots`):** An immutable audit record storing the serialized JSON, its content SHA-256 hash (excluding `generated_at`), the generated `linkedin_sync.md`, the publish mode (`dry_run` or `github`), and any resulting GitHub commit SHA.
 - **Dry-Run:** Local-only export mode that writes `backend/exports/data/profile.json` and `backend/exports/outputs/linkedin_sync.md` and records a snapshot without calling the GitHub API.

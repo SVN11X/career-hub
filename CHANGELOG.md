@@ -9,6 +9,7 @@ All notable changes to `career-hub` are documented in this file. The format foll
 - Applied `SVN11X/standards` web design tokens with light and dark theme support (`prefers-color-scheme` plus explicit toggle), WCAG 2.2 AA contrast, 44 px primary interactive targets, and `prefers-reduced-motion` support.
 - Frontend tests run with the built-in Node test runner (`npm --prefix frontend test`, also part of `make test`), with no new dependency.
 - The bio drawer checks every link before saving. A link that is not a full http or https address stops the save, gets a message under its field, and receives focus, and "Más perfiles" opens when the field is inside it.
+- Achievements carry an optional date (`achieved_on`, `YYYY-MM` or `YYYY-MM-DD`). The contract stays at `1.0.0` and omits the field when it is empty, so existing hashes do not change. A date-only change creates no LinkedIn block. The Experiences tab has a "Registrar logro" button that opens a new achievement for the current experience with the current month prefilled. Run `make migrate` once after updating.
 
 ### Added
 - Profile link fields for Microsoft Learn, Kaggle, Hugging Face, ORCID and Google Scholar, under a collapsible "Más perfiles (opcional)" group in the bio drawer. The keys are shared with career-orchestrator and cv-generator (`docs/decisions/0002-profile-link-keys.md`).

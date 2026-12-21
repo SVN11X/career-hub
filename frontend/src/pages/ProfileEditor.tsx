@@ -52,6 +52,13 @@ import { getLinkIcon, getSkillCategoryIcon } from "../components/icons";
 import { SkillTagInput } from "../components/SkillTagInput";
 import { Toast, type ToastMessage } from "../components/Toast";
 import {
+  ACHIEVEMENT_DATE_ERROR,
+  currentMonth,
+  isValidAchievementDate,
+  LOG_ACHIEVEMENT_DISABLED_HINT,
+  pickCurrentExperience,
+} from "../content/achievement-dates";
+import {
   isValidLinkUrl,
   LINK_URL_ERROR,
   LINKS_INVALID_TOAST,
@@ -185,6 +192,7 @@ export function ProfileEditor() {
   const [achAction, setAchAction] = useState("");
   const [achMetric, setAchMetric] = useState("");
   const [achImpact, setAchImpact] = useState("");
+  const [achDate, setAchDate] = useState("");
   const [achSkills, setAchSkills] = useState<string[]>([]);
 
   const [projName, setProjName] = useState("");
@@ -248,10 +256,12 @@ export function ProfileEditor() {
     parentType: "experience" | "project",
     parentId: string,
     item?: Achievement,
+    prefillDate?: string,
   ) => {
     setAchAction(item?.action_text ?? "");
     setAchMetric(item?.metric_value ?? "");
     setAchImpact(item?.impact_summary ?? "");
+    setAchDate(item?.achieved_on ?? prefillDate ?? "");
     setAchSkills(item ? item.skills.map((s) => s.name) : []);
     setDrawer({ kind: "achievement", parentType, parentId, item });
   };
@@ -365,6 +375,7 @@ export function ProfileEditor() {
         action_text: achAction,
         metric_value: achMetric || null,
         impact_summary: achImpact || null,
+        achieved_on: achDate.trim() || null,
         priority_weight: drawer.item?.priority_weight ?? 10,
         skill_names: achSkills,
       };
@@ -569,6 +580,9 @@ export function ProfileEditor() {
     experiences.reduce((sum, e) => sum + e.achievements.length, 0) +
     projects.reduce((sum, p) => sum + p.achievements.length, 0);
 
+  const currentExperience = pickCurrentExperience(experiences);
+  const achDateValid = isValidAchievementDate(achDate);
+
   const handlePrimaryAction = () => {
     if (activeTab === "bio") openBioDrawer();
     else if (activeTab === "experiences") openExpDrawer();
@@ -682,6 +696,9 @@ export function ProfileEditor() {
                         </span>
                       )}
                     </p>
+                    {ach.achieved_on && (
+                      <p className="font-mono text-[11px] text-[var(--muted)]">{ach.achieved_on}</p>
+                    )}
                     {ach.skills.length > 0 && (
                       <div className="flex flex-wrap gap-1">
                         {ach.skills.map((s) => {
@@ -933,6 +950,26 @@ export function ProfileEditor() {
       {/* EXPERIENCES TAB: Signature 2-column dl.vibe-details rhythm */}
       {activeTab === "experiences" && (
         <div className="mx-auto max-w-3xl divide-y divide-[var(--line)] border-t border-[var(--line)]">
+          <div className="flex flex-wrap items-center justify-end gap-3 py-3">
+            {!currentExperience && (
+              <p id="pe-log-achievement-hint" className="text-xs text-[var(--muted)]">
+                {LOG_ACHIEVEMENT_DISABLED_HINT}
+              </p>
+            )}
+            <button
+              type="button"
+              disabled={!currentExperience}
+              aria-describedby={currentExperience ? undefined : "pe-log-achievement-hint"}
+              onClick={() =>
+                currentExperience &&
+                openAchDrawer("experience", currentExperience.id, undefined, currentMonth())
+              }
+              className="std-btn-secondary !min-h-[2rem]"
+            >
+              <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+              Registrar logro
+            </button>
+          </div>
           {experiences.length === 0 ? (
             <div className="py-12 text-center">
               <p className="text-sm text-[var(--muted)]">Aún no tienes experiencias cargadas.</p>
@@ -1542,7 +1579,7 @@ export function ProfileEditor() {
             </button>
             <button
               type="button"
-              disabled={!achAction.trim() || saveAchMutation.isPending}
+              disabled={!achAction.trim() || !achDateValid || saveAchMutation.isPending}
               onClick={() => saveAchMutation.mutate()}
               className="std-btn-primary"
             >
@@ -1597,6 +1634,29 @@ export function ProfileEditor() {
               onChange={(e) => setAchImpact(e.target.value)}
               className="std-input"
             />
+          </div>
+          <div>
+            <label
+              htmlFor="pe-achievement-fecha"
+              className="mb-1 block text-xs font-medium text-[var(--muted)]"
+            >
+              Fecha del logro (AAAA-MM)
+            </label>
+            <input
+              id="pe-achievement-fecha"
+              type="text"
+              value={achDate}
+              onChange={(e) => setAchDate(e.target.value)}
+              placeholder="2026-12"
+              aria-invalid={!achDateValid}
+              aria-describedby={achDateValid ? undefined : "pe-achievement-fecha-error"}
+              className="std-input font-mono"
+            />
+            {!achDateValid && (
+              <p id="pe-achievement-fecha-error" className="mt-1 text-xs text-[var(--bad)]">
+                {ACHIEVEMENT_DATE_ERROR}
+              </p>
+            )}
           </div>
           <div>
             <label
