@@ -5,7 +5,7 @@ import json
 import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any, Literal
 from urllib.parse import urlparse
 
@@ -407,6 +407,20 @@ def _is_valid_http_url(url: str) -> bool:
     return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
 
 
+def _is_past(expiry_date: str | None, today: date) -> bool:
+    """True when a YYYY-MM or YYYY-MM-DD date is before today. A month counts until its last day."""
+    if not expiry_date:
+        return False
+    parts = expiry_date.strip().split("-")
+    try:
+        year, month = int(parts[0]), int(parts[1])
+        if len(parts) == 3:
+            return date(year, month, int(parts[2])) < today
+        return (year, month) < (today.year, today.month)
+    except (ValueError, IndexError):
+        return False
+
+
 def _fold(text: str) -> str:
     decomposed = unicodedata.normalize("NFD", text.strip().lower())
     return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
@@ -432,8 +446,13 @@ def _linkedin_experience_description(exp: ExperienceV1, achievements: list[Achie
 def compute_quality_warnings(
     contract: ProfileContractV1,
     view_slug: str | None = None,
+    today: date | None = None,
 ) -> list[QualityWarning]:
-    """Run content & structural quality checks for the PreviewPane."""
+    """Run content & structural quality checks for the PreviewPane.
+
+    `today` defaults to the current UTC date and exists so tests can fix the clock.
+    """
+    current_date = today or datetime.now(UTC).date()
     warnings: list[QualityWarning] = []
 
     if not contract.identity.full_name.strip():
@@ -639,6 +658,19 @@ def compute_quality_warnings(
                     section="certifications",
                     item_id=cert.id,
                     message=f"Certificación '{cert.name}': credential_url inválida ({cert.credential_url}).",
+                )
+            )
+        if cert.status == "active" and _is_past(cert.expiry_date, current_date):
+            warnings.append(
+                QualityWarning(
+                    code="certification_expired",
+                    severity="warning",
+                    section="certifications",
+                    item_id=cert.id,
+                    message=(
+                        f"Certificación '{cert.name}' figura como activa pero venció "
+                        f"({cert.expiry_date})."
+                    ),
                 )
             )
 

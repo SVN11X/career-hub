@@ -1,7 +1,10 @@
 from __future__ import annotations
 
+from datetime import date
+
 from app.contracts.profile_v1 import (
     AchievementV1,
+    CertificationV1,
     ExperienceV1,
     IdentityV1,
     ProfileContractV1,
@@ -231,3 +234,70 @@ def test_achievement_checks_respect_the_view_filter() -> None:
     assert len(_by_code(unfiltered, "achievement_weak_opener")) == 1
     assert _by_code(filtered, "achievement_weak_opener") == []
     assert _by_code(filtered, "achievement_no_metric") == []
+
+
+TODAY = date(2026, 12, 21)
+
+
+def _certification(
+    status: str = "active", expiry_date: str | None = None, cert_id: str = "cert-1"
+) -> CertificationV1:
+    return CertificationV1(
+        id=cert_id,
+        name="AWS SAA",
+        issuer="AWS",
+        issue_date="2023-01",
+        expiry_date=expiry_date,
+        status=status,  # type: ignore[arg-type]
+    )
+
+
+def _with_cert(cert: CertificationV1) -> ProfileContractV1:
+    return _contract().model_copy(update={"certifications": [cert]})
+
+
+def test_active_certification_with_past_expiry_warns() -> None:
+    for expiry in ("2026-11", "2026-11-30", "2020-01-01"):
+        contract = _with_cert(_certification(expiry_date=expiry))
+        found = _by_code(compute_quality_warnings(contract, today=TODAY), "certification_expired")
+        assert len(found) == 1, expiry
+        assert found[0].severity == "warning"
+        assert found[0].section == "certifications"
+        assert found[0].item_id == "cert-1"
+        assert expiry in found[0].message
+
+
+def test_certification_not_yet_expired_does_not_warn() -> None:
+    for expiry in ("2026-12", "2026-12-21", "2027-01", "2030-06-15"):
+        contract = _with_cert(_certification(expiry_date=expiry))
+        assert (
+            _by_code(compute_quality_warnings(contract, today=TODAY), "certification_expired") == []
+        ), expiry
+
+
+def test_certification_without_expiry_or_not_active_does_not_warn() -> None:
+    cases = [
+        _certification(expiry_date=None),
+        _certification(status="expired", expiry_date="2020-01"),
+        _certification(status="in_progress", expiry_date="2020-01"),
+        _certification(expiry_date="not-a-date"),
+    ]
+    for cert in cases:
+        found = _by_code(
+            compute_quality_warnings(_with_cert(cert), today=TODAY), "certification_expired"
+        )
+        assert found == []
+
+
+def test_expired_certification_check_defaults_to_the_current_date() -> None:
+    contract = _with_cert(_certification(expiry_date="2000-01"))
+    assert len(_by_code(compute_quality_warnings(contract), "certification_expired")) == 1
+
+
+def test_expired_certification_respects_the_view_filter() -> None:
+    view = TargetViewV1(id="v1", slug="data", display_name="Data", include_ids=["exp-1"])
+    contract = _with_cert(_certification(expiry_date="2020-01")).model_copy(
+        update={"views": {"data": view}}
+    )
+    filtered = compute_quality_warnings(contract, view_slug="data", today=TODAY)
+    assert _by_code(filtered, "certification_expired") == []
