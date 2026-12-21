@@ -3,7 +3,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import Literal
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Response, status
 from pydantic import BaseModel, Field
 from sqlmodel import Session, col, select
 
@@ -22,6 +22,7 @@ from app.services.github_sync import (
     NoChangesToPublishError,
     execute_publish,
 )
+from app.services.json_resume import build_json_resume, serialize_json_resume
 
 router = APIRouter(prefix="/api/sync", tags=["sync"])
 
@@ -99,6 +100,23 @@ def preview_contract(
         github_configured=github_configured,
         orchestrator_repo=settings.orchestrator_repo,
         orchestrator_branch=settings.orchestrator_branch,
+    )
+
+
+@router.get("/json-resume")
+def get_json_resume(
+    view_slug: str | None = Query(default=None),
+    session: Session = Depends(get_session),
+) -> Response:
+    bundle = compile_profile_contract(session)
+    if view_slug is not None and view_slug not in bundle.contract.views:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Vista no encontrada.")
+    body = serialize_json_resume(build_json_resume(bundle.contract, view_slug))
+    filename = f"resume-{view_slug}.json" if view_slug else "resume.json"
+    return Response(
+        content=body,
+        media_type="application/json",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )
 
 

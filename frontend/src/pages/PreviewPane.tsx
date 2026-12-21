@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   AlertTriangle,
   Award,
@@ -13,6 +13,7 @@ import {
   FolderGit2,
   GraduationCap,
   Hash,
+  Loader2,
   Mail,
   MapPin,
   Phone,
@@ -113,6 +114,18 @@ export function PreviewPane() {
       skills: orderByIds(contract.skills_catalog, byType.skills),
     };
   }, [contract, activeView]);
+
+  const resumeMutation = useMutation({
+    mutationFn: (slug: string) => api.downloadJsonResume(slug || undefined),
+    onSuccess: (blob, slug) => {
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = slug ? `resume-${slug}.json` : "resume.json";
+      link.click();
+      URL.revokeObjectURL(url);
+    },
+  });
 
   const handleCopyJson = async () => {
     if (!data?.payload_json) return;
@@ -232,6 +245,35 @@ export function PreviewPane() {
             profile.json
           </button>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={() => resumeMutation.mutate(selectedSlug)}
+          disabled={resumeMutation.isPending}
+          className="std-btn-secondary"
+        >
+          {resumeMutation.isPending ? (
+            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+          ) : (
+            <Download className="h-3.5 w-3.5" aria-hidden="true" />
+          )}
+          {resumeMutation.isPending ? "Generando..." : "Descargar JSON Resume"}
+        </button>
+        <p className="text-xs text-[var(--muted)]">
+          Formato abierto que leen otras herramientas y temas de CV.
+        </p>
+        <p role="status" className="text-xs">
+          {resumeMutation.isSuccess && (
+            <span className="text-[var(--good)]">Archivo descargado.</span>
+          )}
+          {resumeMutation.isError && (
+            <span className="text-[var(--bad)]">
+              No se pudo generar el archivo. {resumeMutation.error.message} Intenta de nuevo.
+            </span>
+          )}
+        </p>
       </div>
 
       {tab === "document" ? (
