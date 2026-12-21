@@ -6,7 +6,7 @@ from datetime import UTC, datetime
 from sqlmodel import Session
 
 from app.contracts.profile_v1 import ProfileContractV1
-from app.models import Achievement, Experience, Project, ViewSelection
+from app.models import Achievement, Experience, Profile, Project, ViewSelection
 from app.services.exporter import (
     compile_profile_contract,
     compute_quality_warnings,
@@ -135,3 +135,21 @@ def test_quality_warnings_detects_missing_bullets_over_six_and_bad_urls(
     assert "experience_no_achievements" in codes
     assert "experience_too_many_bullets" in codes
     assert "invalid_project_repo_url" in codes
+
+
+def test_invalid_profile_link_warning_names_the_url_not_the_key(db_session: Session) -> None:
+    seed_database(db_session)
+    profile = db_session.get(Profile, "primary")
+    assert profile is not None
+    profile.set_links({"microsoft_learn": "learn.microsoft.com/es-es/users/example"})
+    db_session.add(profile)
+    db_session.commit()
+
+    bundle = compile_profile_contract(db_session)
+    warnings = [
+        w for w in compute_quality_warnings(bundle.contract) if w.code == "invalid_profile_url"
+    ]
+
+    assert len(warnings) == 1
+    assert "learn.microsoft.com/es-es/users/example" in warnings[0].message
+    assert "microsoft_learn" not in warnings[0].message
