@@ -241,6 +241,7 @@ def create_project_achievement(
         metric_value=payload.metric_value.strip() if payload.metric_value else None,
         impact_summary=payload.impact_summary.strip() if payload.impact_summary else None,
         priority_weight=payload.priority_weight,
+        achieved_on=payload.achieved_on,
     )
     session.add(ach)
     session.flush()
@@ -261,6 +262,7 @@ def create_project_achievement(
         metric_value=ach.metric_value,
         impact_summary=ach.impact_summary,
         priority_weight=ach.priority_weight,
+        achieved_on=ach.achieved_on,
         skills=skills,
     )
 
@@ -309,6 +311,7 @@ def update_project_achievement(
     ach.metric_value = payload.metric_value.strip() if payload.metric_value else None
     ach.impact_summary = payload.impact_summary.strip() if payload.impact_summary else None
     ach.priority_weight = payload.priority_weight
+    ach.achieved_on = payload.achieved_on
     session.add(ach)
     skills = sync_item_skills(
         session,
@@ -327,6 +330,7 @@ def update_project_achievement(
         metric_value=ach.metric_value,
         impact_summary=ach.impact_summary,
         priority_weight=ach.priority_weight,
+        achieved_on=ach.achieved_on,
         skills=skills,
     )
 

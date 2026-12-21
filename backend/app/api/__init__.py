@@ -27,6 +27,9 @@ class AchievementPayload(BaseModel):
     metric_value: str | None = None
     impact_summary: str | None = None
     priority_weight: int = 0
+    achieved_on: str | None = Field(
+        default=None, pattern=r"^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?$"
+    )
     skill_ids: list[str] = Field(default_factory=list)
     skill_names: list[str] = Field(default_factory=list)
 
@@ -39,6 +42,7 @@ class AchievementRead(BaseModel):
     metric_value: str | None
     impact_summary: str | None
     priority_weight: int
+    achieved_on: str | None = None
     skills: list[SkillBrief] = Field(default_factory=list)
 
 
@@ -171,6 +175,7 @@ def build_achievement_read(
         metric_value=ach.metric_value,
         impact_summary=ach.impact_summary,
         priority_weight=ach.priority_weight,
+        achieved_on=ach.achieved_on,
         skills=skills_by_ach.get(ach.id, []),
     )
 

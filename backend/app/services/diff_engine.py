@@ -97,6 +97,20 @@ def _format_certification_linkedin(cert: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _without_achievement_dates(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Drop achieved_on from nested achievements because LinkedIn does not show it."""
+    return [
+        {
+            **item,
+            "achievements": [
+                {k: v for k, v in ach.items() if k != "achieved_on"}
+                for ach in item.get("achievements", [])
+            ],
+        }
+        for item in items
+    ]
+
+
 def _compare_keyed_collection(
     section: str,
     prev_items: list[dict[str, Any]],
@@ -299,8 +313,8 @@ def compute_diff_against_payload(
     # 3. Experiences
     exp_diffs, exp_changed = _compare_keyed_collection(
         "experiences",
-        prev.get("experiences", []),
-        curr.get("experiences", []),
+        _without_achievement_dates(prev.get("experiences", [])),
+        _without_achievement_dates(curr.get("experiences", [])),
         lambda e: f"{e['role_title']} @ {e['company']}",
     )
     if exp_diffs:
@@ -320,8 +334,8 @@ def compute_diff_against_payload(
     # 4. Projects
     proj_diffs, proj_changed = _compare_keyed_collection(
         "projects",
-        prev.get("projects", []),
-        curr.get("projects", []),
+        _without_achievement_dates(prev.get("projects", [])),
+        _without_achievement_dates(curr.get("projects", [])),
         lambda p: p["name"],
     )
     if proj_diffs:

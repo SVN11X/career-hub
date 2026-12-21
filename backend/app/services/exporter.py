@@ -152,6 +152,7 @@ def compile_profile_contract(
                 metric_value=a.metric_value,
                 impact_summary=a.impact_summary,
                 priority_weight=a.priority_weight,
+                achieved_on=a.achieved_on,
                 skills=skill_names_by_item.get(("achievement", a.id), []),
             )
             for a in items

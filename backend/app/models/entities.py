@@ -93,6 +93,7 @@ class Achievement(SQLModel, table=True):
     metric_value: str | None = Field(default=None)
     impact_summary: str | None = Field(default=None)
     priority_weight: int = Field(default=0)
+    achieved_on: str | None = Field(default=None)
 
 
 class Project(SQLModel, table=True):
