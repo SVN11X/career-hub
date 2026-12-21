@@ -36,6 +36,12 @@ from app.models import (
     ViewSelection,
 )
 
+# Limits come from third-party guides (AuthoredUp, Evaboot), not LinkedIn Help. Check them in the LinkedIn editor.
+LINKEDIN_HEADLINE_LIMIT = 220
+LINKEDIN_ABOUT_LIMIT = 2600
+LINKEDIN_ROLE_TITLE_LIMIT = 100
+LINKEDIN_EXPERIENCE_DESCRIPTION_LIMIT = 2000
+
 PROJECT_STATUS_RANK: dict[str, int] = {"active": 0, "completed": 1, "archived": 2}
 ITEM_TYPE_ORDER: dict[str, int] = {
     "experience": 0,
@@ -381,6 +387,16 @@ def _is_valid_http_url(url: str) -> bool:
     return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
 
 
+def _linkedin_experience_description(exp: ExperienceV1, achievements: list[AchievementV1]) -> str:
+    """Text pasted into LinkedIn's description field: context plus bullets, no header or location."""
+    # diff_engine imports this module, so the bullet formatter is imported on use.
+    from app.services.diff_engine import _format_achievement_bullet
+
+    lines = [exp.short_context.strip()] if exp.short_context.strip() else []
+    lines.extend(_format_achievement_bullet(a.model_dump()) for a in achievements)
+    return "\n".join(lines)
+
+
 def compute_quality_warnings(
     contract: ProfileContractV1,
     view_slug: str | None = None,
@@ -425,6 +441,33 @@ def compute_quality_warnings(
             )
         )
 
+    headline_length = len(contract.identity.default_headline)
+    if headline_length > LINKEDIN_HEADLINE_LIMIT:
+        warnings.append(
+            QualityWarning(
+                code="linkedin_headline_too_long",
+                severity="warning",
+                section="identity",
+                message=(
+                    f"El titular tiene {headline_length} caracteres y LinkedIn permite "
+                    f"{LINKEDIN_HEADLINE_LIMIT}."
+                ),
+            )
+        )
+    about_length = len(contract.identity.summary)
+    if about_length > LINKEDIN_ABOUT_LIMIT:
+        warnings.append(
+            QualityWarning(
+                code="linkedin_about_too_long",
+                severity="warning",
+                section="identity",
+                message=(
+                    f"El resumen (Acerca de) tiene {about_length} caracteres y LinkedIn permite "
+                    f"{LINKEDIN_ABOUT_LIMIT}."
+                ),
+            )
+        )
+
     for link_key, url in contract.identity.links.items():
         if url and not _is_valid_http_url(url):
             warnings.append(
@@ -448,6 +491,34 @@ def compute_quality_warnings(
             if included_set is not None
             else exp.achievements
         )
+        if len(exp.role_title) > LINKEDIN_ROLE_TITLE_LIMIT:
+            warnings.append(
+                QualityWarning(
+                    code="linkedin_role_title_too_long",
+                    severity="warning",
+                    section="experiences",
+                    item_id=exp.id,
+                    message=(
+                        f"El cargo '{exp.role_title[:40]}...' tiene {len(exp.role_title)} caracteres "
+                        f"y LinkedIn permite {LINKEDIN_ROLE_TITLE_LIMIT}."
+                    ),
+                )
+            )
+        description_length = len(_linkedin_experience_description(exp, visible_achievements))
+        if description_length > LINKEDIN_EXPERIENCE_DESCRIPTION_LIMIT:
+            warnings.append(
+                QualityWarning(
+                    code="linkedin_experience_description_too_long",
+                    severity="warning",
+                    section="experiences",
+                    item_id=exp.id,
+                    message=(
+                        f"La descripción de '{exp.role_title} @ {exp.company}' tiene "
+                        f"{description_length} caracteres y LinkedIn permite "
+                        f"{LINKEDIN_EXPERIENCE_DESCRIPTION_LIMIT}."
+                    ),
+                )
+            )
         if not visible_achievements:
             warnings.append(
                 QualityWarning(
