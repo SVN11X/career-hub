@@ -52,6 +52,9 @@ import { getLinkIcon, getSkillCategoryIcon } from "../components/icons";
 import { SkillTagInput } from "../components/SkillTagInput";
 import { Toast, type ToastMessage } from "../components/Toast";
 import {
+  isValidLinkUrl,
+  LINK_URL_ERROR,
+  LINKS_INVALID_TOAST,
   MAIN_LINK_FIELDS,
   MAIN_LINKS_HINT,
   MORE_LINK_FIELDS,
@@ -168,6 +171,7 @@ export function ProfileEditor() {
   const [phone, setPhone] = useState("");
   const [links, setLinks] = useState<Record<string, string>>({});
   const [showMoreLinks, setShowMoreLinks] = useState(false);
+  const [invalidLinks, setInvalidLinks] = useState<string[]>([]);
 
   const [expCompany, setExpCompany] = useState("");
   const [expRole, setExpRole] = useState("");
@@ -223,6 +227,7 @@ export function ProfileEditor() {
     setEmail(profile?.email ?? "");
     setPhone(profile?.phone ?? "");
     setLinks({ ...(profile?.links ?? {}) });
+    setInvalidLinks([]);
     setShowMoreLinks(MORE_LINK_FIELDS.some((field) => profile?.links[field.key]));
     setDrawer({ kind: "bio" });
   };
@@ -581,23 +586,50 @@ export function ProfileEditor() {
       ? skillsCatalog
       : skillsCatalog.filter((s) => s.category === skillFilterCat);
 
-  const renderLinkField = (field: ProfileLinkField) => (
-    <div key={field.key}>
-      <label
-        htmlFor={`profile-link-${field.key}`}
-        className="mb-1 block text-xs font-medium text-[var(--muted)]"
-      >
-        {field.label}
-      </label>
-      <input
-        id={`profile-link-${field.key}`}
-        type="url"
-        value={links[field.key] ?? ""}
-        onChange={(e) => setLinks((prev) => ({ ...prev, [field.key]: e.target.value }))}
-        className="std-input"
-      />
-    </div>
-  );
+  const saveBio = () => {
+    const invalid = [...MAIN_LINK_FIELDS, ...MORE_LINK_FIELDS]
+      .map((field) => field.key)
+      .filter((key) => (links[key] ?? "").trim() && !isValidLinkUrl(links[key] ?? ""));
+    setInvalidLinks(invalid);
+    if (invalid.length === 0) {
+      saveBioMutation.mutate();
+      return;
+    }
+    if (MORE_LINK_FIELDS.some((field) => invalid.includes(field.key))) setShowMoreLinks(true);
+    setToast({ tone: "error", text: LINKS_INVALID_TOAST });
+    requestAnimationFrame(() => document.getElementById(`profile-link-${invalid[0]}`)?.focus());
+  };
+
+  const renderLinkField = (field: ProfileLinkField) => {
+    const invalid = invalidLinks.includes(field.key);
+    return (
+      <div key={field.key}>
+        <label
+          htmlFor={`profile-link-${field.key}`}
+          className="mb-1 block text-xs font-medium text-[var(--muted)]"
+        >
+          {field.label}
+        </label>
+        <input
+          id={`profile-link-${field.key}`}
+          type="url"
+          value={links[field.key] ?? ""}
+          onChange={(e) => {
+            setLinks((prev) => ({ ...prev, [field.key]: e.target.value }));
+            setInvalidLinks((prev) => prev.filter((key) => key !== field.key));
+          }}
+          aria-invalid={invalid || undefined}
+          aria-describedby={invalid ? `profile-link-${field.key}-error` : undefined}
+          className={`std-input${invalid ? " border-[var(--bad)]" : ""}`}
+        />
+        {invalid && (
+          <p id={`profile-link-${field.key}-error`} className="mt-1 text-xs text-[var(--bad)]">
+            {LINK_URL_ERROR}
+          </p>
+        )}
+      </div>
+    );
+  };
 
   const renderAchievementRows = (
     parentType: "experience" | "project",
@@ -1273,7 +1305,7 @@ export function ProfileEditor() {
             <button
               type="button"
               disabled={saveBioMutation.isPending}
-              onClick={() => saveBioMutation.mutate()}
+              onClick={saveBio}
               className="std-btn-primary"
             >
               <Save className="h-4 w-4" aria-hidden="true" />
