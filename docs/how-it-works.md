@@ -45,4 +45,5 @@ flowchart LR
 ## Not covered by this repository
 
 - Generating styled PDF or LaTeX CVs from the exported profile JSON (owned by `cv-generator`, triggered via `career-orchestrator`).
+- `cv-generator` compiles every view in `views` into a CV except the slugs listed under `excluded_views` in its [render settings](https://github.com/SVN11X/cv-generator/blob/main/config/render_settings.yml) (today `github`). A new view meant for another channel, such as a LinkedIn-only view, needs its slug added there.
 - Automated job scraping or matching (owned by downstream `job-hunter` workflows consuming `skills_catalog` aliases).
