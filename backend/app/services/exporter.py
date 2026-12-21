@@ -2,9 +2,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any, Literal
 from urllib.parse import urlparse
 
@@ -34,6 +35,31 @@ from app.models import (
     Skill,
     TargetView,
     ViewSelection,
+)
+
+# Limits come from third-party guides (AuthoredUp, Evaboot), not LinkedIn Help. Check them in the LinkedIn editor.
+LINKEDIN_HEADLINE_LIMIT = 220
+LINKEDIN_ABOUT_LIMIT = 2600
+LINKEDIN_ROLE_TITLE_LIMIT = 100
+LINKEDIN_EXPERIENCE_DESCRIPTION_LIMIT = 2000
+
+# Compared without case and accents. Edit this list to tune the weak-opener rule.
+WEAK_ACHIEVEMENT_OPENERS = (
+    "ayude",
+    "apoye",
+    "participe",
+    "colabore en",
+    "responsable de",
+    "encargado de",
+    "a cargo de",
+    "trabaje en",
+    "fui parte de",
+    "helped",
+    "assisted",
+    "worked on",
+    "responsible for",
+    "participated in",
+    "involved in",
 )
 
 PROJECT_STATUS_RANK: dict[str, int] = {"active": 0, "completed": 1, "archived": 2}
@@ -381,11 +407,52 @@ def _is_valid_http_url(url: str) -> bool:
     return parsed.scheme in {"http", "https"} and bool(parsed.netloc)
 
 
+def _is_past(expiry_date: str | None, today: date) -> bool:
+    """True when a YYYY-MM or YYYY-MM-DD date is before today. A month counts until its last day."""
+    if not expiry_date:
+        return False
+    parts = expiry_date.strip().split("-")
+    try:
+        year, month = int(parts[0]), int(parts[1])
+        if len(parts) == 3:
+            return date(year, month, int(parts[2])) < today
+        return (year, month) < (today.year, today.month)
+    except (ValueError, IndexError):
+        return False
+
+
+def _fold(text: str) -> str:
+    decomposed = unicodedata.normalize("NFD", text.strip().lower())
+    return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
+
+
+def _starts_with_weak_opener(action_text: str) -> bool:
+    folded = _fold(action_text)
+    return any(
+        folded == opener or folded.startswith(opener + " ") for opener in WEAK_ACHIEVEMENT_OPENERS
+    )
+
+
+def _linkedin_experience_description(exp: ExperienceV1, achievements: list[AchievementV1]) -> str:
+    """Text pasted into LinkedIn's description field: context plus bullets, no header or location."""
+    # diff_engine imports this module, so the bullet formatter is imported on use.
+    from app.services.diff_engine import _format_achievement_bullet
+
+    lines = [exp.short_context.strip()] if exp.short_context.strip() else []
+    lines.extend(_format_achievement_bullet(a.model_dump()) for a in achievements)
+    return "\n".join(lines)
+
+
 def compute_quality_warnings(
     contract: ProfileContractV1,
     view_slug: str | None = None,
+    today: date | None = None,
 ) -> list[QualityWarning]:
-    """Run content & structural quality checks for the PreviewPane."""
+    """Run content & structural quality checks for the PreviewPane.
+
+    `today` defaults to the current UTC date and exists so tests can fix the clock.
+    """
+    current_date = today or datetime.now(UTC).date()
     warnings: list[QualityWarning] = []
 
     if not contract.identity.full_name.strip():
@@ -425,6 +492,33 @@ def compute_quality_warnings(
             )
         )
 
+    headline_length = len(contract.identity.default_headline)
+    if headline_length > LINKEDIN_HEADLINE_LIMIT:
+        warnings.append(
+            QualityWarning(
+                code="linkedin_headline_too_long",
+                severity="warning",
+                section="identity",
+                message=(
+                    f"El titular tiene {headline_length} caracteres y LinkedIn permite "
+                    f"{LINKEDIN_HEADLINE_LIMIT}."
+                ),
+            )
+        )
+    about_length = len(contract.identity.summary)
+    if about_length > LINKEDIN_ABOUT_LIMIT:
+        warnings.append(
+            QualityWarning(
+                code="linkedin_about_too_long",
+                severity="warning",
+                section="identity",
+                message=(
+                    f"El resumen (Acerca de) tiene {about_length} caracteres y LinkedIn permite "
+                    f"{LINKEDIN_ABOUT_LIMIT}."
+                ),
+            )
+        )
+
     for link_key, url in contract.identity.links.items():
         if url and not _is_valid_http_url(url):
             warnings.append(
@@ -448,6 +542,63 @@ def compute_quality_warnings(
             if included_set is not None
             else exp.achievements
         )
+        if len(exp.role_title) > LINKEDIN_ROLE_TITLE_LIMIT:
+            warnings.append(
+                QualityWarning(
+                    code="linkedin_role_title_too_long",
+                    severity="warning",
+                    section="experiences",
+                    item_id=exp.id,
+                    message=(
+                        f"El cargo '{exp.role_title[:40]}...' tiene {len(exp.role_title)} caracteres "
+                        f"y LinkedIn permite {LINKEDIN_ROLE_TITLE_LIMIT}."
+                    ),
+                )
+            )
+        for ach in visible_achievements:
+            if not (ach.metric_value or "").strip() and not any(
+                ch.isdigit() for ch in f"{ach.action_text} {ach.impact_summary or ''}"
+            ):
+                warnings.append(
+                    QualityWarning(
+                        code="achievement_no_metric",
+                        severity="warning",
+                        section="experiences",
+                        item_id=ach.id,
+                        message=(
+                            f"El logro '{ach.action_text[:60]}' de '{exp.role_title} @ {exp.company}' "
+                            "no tiene métrica ni cifra."
+                        ),
+                    )
+                )
+            if _starts_with_weak_opener(ach.action_text):
+                warnings.append(
+                    QualityWarning(
+                        code="achievement_weak_opener",
+                        severity="warning",
+                        section="experiences",
+                        item_id=ach.id,
+                        message=(
+                            f"El logro '{ach.action_text[:60]}' de '{exp.role_title} @ {exp.company}' "
+                            "empieza con un verbo débil. Usa un verbo de acción concreto."
+                        ),
+                    )
+                )
+        description_length = len(_linkedin_experience_description(exp, visible_achievements))
+        if description_length > LINKEDIN_EXPERIENCE_DESCRIPTION_LIMIT:
+            warnings.append(
+                QualityWarning(
+                    code="linkedin_experience_description_too_long",
+                    severity="warning",
+                    section="experiences",
+                    item_id=exp.id,
+                    message=(
+                        f"La descripción de '{exp.role_title} @ {exp.company}' tiene "
+                        f"{description_length} caracteres y LinkedIn permite "
+                        f"{LINKEDIN_EXPERIENCE_DESCRIPTION_LIMIT}."
+                    ),
+                )
+            )
         if not visible_achievements:
             warnings.append(
                 QualityWarning(
@@ -507,6 +658,19 @@ def compute_quality_warnings(
                     section="certifications",
                     item_id=cert.id,
                     message=f"Certificación '{cert.name}': credential_url inválida ({cert.credential_url}).",
+                )
+            )
+        if cert.status == "active" and _is_past(cert.expiry_date, current_date):
+            warnings.append(
+                QualityWarning(
+                    code="certification_expired",
+                    severity="warning",
+                    section="certifications",
+                    item_id=cert.id,
+                    message=(
+                        f"Certificación '{cert.name}' figura como activa pero venció "
+                        f"({cert.expiry_date})."
+                    ),
                 )
             )
 
