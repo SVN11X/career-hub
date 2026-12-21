@@ -1,8 +1,14 @@
 from __future__ import annotations
 
-from typing import Literal
+from typing import Any, Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+)
 
 
 class StrictContractModel(BaseModel):
@@ -26,7 +32,15 @@ class AchievementV1(StrictContractModel):
     metric_value: str | None = None
     impact_summary: str | None = None
     priority_weight: int = 0
+    achieved_on: str | None = None
     skills: list[str] = Field(default_factory=list)
+
+    @model_serializer(mode="wrap")
+    def _omit_empty_date(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if data.get("achieved_on") is None:
+            data.pop("achieved_on", None)
+        return data
 
 
 class ExperienceV1(StrictContractModel):

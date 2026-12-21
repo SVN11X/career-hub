@@ -70,6 +70,7 @@ export interface Achievement {
   metric_value: string | null;
   impact_summary: string | null;
   priority_weight: number;
+  achieved_on: string | null;
   skills: SkillBrief[];
 }
 
@@ -78,6 +79,7 @@ export interface AchievementPayload {
   metric_value?: string | null;
   impact_summary?: string | null;
   priority_weight?: number;
+  achieved_on?: string | null;
   skill_ids?: string[];
   skill_names?: string[];
 }
@@ -232,6 +234,7 @@ export interface ContractAchievementV1 {
   metric_value: string | null;
   impact_summary: string | null;
   priority_weight: number;
+  achieved_on?: string;
   skills: string[];
 }
 
