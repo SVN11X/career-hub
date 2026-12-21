@@ -3,7 +3,7 @@
 - Status: proposed
 - Date: 2026-12-21
 - Proposed by: Claude Sonnet item-worker agent, from the owner's approved improvement list (item 4)
-- Accepted by: pending. The owner accepts it by merging the pull request
+- Accepted by: pending
 
 ## Context
 
