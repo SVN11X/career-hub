@@ -356,3 +356,34 @@ def test_real_text_changes_are_still_differences(
 
     profile_fields = [d["field"] for d in sections["profile"]["matched"][0]["differences"]]
     assert "summary" in profile_fields
+
+
+def test_parenthetical_suffixes_do_not_split_a_match(
+    api_client: TestClient, db_session: Session
+) -> None:
+    profile_id = api_client.get("/api/profile").json()["id"]
+    db_session.add(
+        Education(
+            profile_id=profile_id,
+            institution="Universidad Demo (UD)",
+            degree="BSc",
+            field_of_study="Computing",
+            start_date="2012",
+        )
+    )
+    db_session.add(
+        Certification(
+            profile_id=profile_id,
+            name="Cloud Basics (CB-100)",
+            issuer="Demo Cloud",
+            issue_date="2022-01",
+        )
+    )
+    db_session.commit()
+
+    sections = _preview(api_client, {"Education.csv": EDUCATION, "Certifications.csv": CERTS})
+
+    for section in ("education", "certifications"):
+        assert sections[section]["new"] == []
+        assert sections[section]["missing"] == []
+        assert len(sections[section]["matched"]) == 1
