@@ -443,7 +443,7 @@ def compute_quality_warnings(
                     severity="error",
                     section="identity",
                     item_id=link_key,
-                    message=f"La URL de '{link_key}' no es válida ({url}). Debe iniciar con http:// o https://.",
+                    message=f"Un enlace del perfil no es válido ({url}). Debe iniciar con http:// o https://.",
                 )
             )
 

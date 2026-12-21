@@ -14,6 +14,7 @@ All notable changes to `career-hub` are documented in this file. The format foll
 ### Changed
 - The bio drawer keeps link keys it does not show, so saving never drops a stored link. Link pills and the CV preview show readable names instead of raw keys, and every link field has an associated label.
 - `linkedin_sync.md` no longer uses em dashes. An achievement joins its action and impact with a period, a project reads `Name: tagline`, and certifications and education use commas.
+- The quality warning for an invalid profile link names the URL and no longer shows the internal link key.
 
 ## [1.0.0] - 2026-12-20
 
