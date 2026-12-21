@@ -1,6 +1,8 @@
 import type {
   Achievement,
   AchievementPayload,
+  AchievementWordingRequest,
+  AchievementWordingResponse,
   Certification,
   CertificationPayload,
   DiffResult,
@@ -199,6 +201,13 @@ export const api = {
     }),
   deleteSkill: (id: string) =>
     request<void>(`/api/skills/${id}`, { method: "DELETE" }),
+
+  // Assist
+  suggestAchievementWording: (payload: AchievementWordingRequest) =>
+    request<AchievementWordingResponse>("/api/assist/achievement-wording", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 
   // Target Views
   listViews: () => request<TargetView[]>("/api/views"),
