@@ -51,6 +51,15 @@ import { Drawer } from "../components/Drawer";
 import { getLinkIcon, getSkillCategoryIcon } from "../components/icons";
 import { SkillTagInput } from "../components/SkillTagInput";
 import { Toast, type ToastMessage } from "../components/Toast";
+import {
+  MAIN_LINK_FIELDS,
+  MAIN_LINKS_HINT,
+  MORE_LINK_FIELDS,
+  MORE_LINKS_HINT,
+  MORE_LINKS_SUMMARY,
+  profileLinkLabel,
+  type ProfileLinkField,
+} from "../content/profile-links";
 
 type EditorTab =
   | "bio"
@@ -157,10 +166,8 @@ export function ProfileEditor() {
   const [location, setLocation] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [githubUrl, setGithubUrl] = useState("");
-  const [linkedinUrl, setLinkedinUrl] = useState("");
-  const [portfolioUrl, setPortfolioUrl] = useState("");
-  const [otherUrl, setOtherUrl] = useState("");
+  const [links, setLinks] = useState<Record<string, string>>({});
+  const [showMoreLinks, setShowMoreLinks] = useState(false);
 
   const [expCompany, setExpCompany] = useState("");
   const [expRole, setExpRole] = useState("");
@@ -215,10 +222,8 @@ export function ProfileEditor() {
     setLocation(profile?.location ?? "");
     setEmail(profile?.email ?? "");
     setPhone(profile?.phone ?? "");
-    setGithubUrl(profile?.links.github ?? "");
-    setLinkedinUrl(profile?.links.linkedin ?? "");
-    setPortfolioUrl(profile?.links.portfolio ?? "");
-    setOtherUrl(profile?.links.other ?? "");
+    setLinks({ ...(profile?.links ?? {}) });
+    setShowMoreLinks(MORE_LINK_FIELDS.some((field) => profile?.links[field.key]));
     setDrawer({ kind: "bio" });
   };
 
@@ -299,12 +304,11 @@ export function ProfileEditor() {
         location,
         email,
         phone,
-        links: {
-          ...(githubUrl.trim() ? { github: githubUrl.trim() } : {}),
-          ...(linkedinUrl.trim() ? { linkedin: linkedinUrl.trim() } : {}),
-          ...(portfolioUrl.trim() ? { portfolio: portfolioUrl.trim() } : {}),
-          ...(otherUrl.trim() ? { other: otherUrl.trim() } : {}),
-        },
+        links: Object.fromEntries(
+          Object.entries(links)
+            .map(([key, url]) => [key, url.trim()])
+            .filter(([, url]) => url),
+        ),
       }),
     onSuccess: () => {
       setDrawer(null);
@@ -576,6 +580,24 @@ export function ProfileEditor() {
     skillFilterCat === "all"
       ? skillsCatalog
       : skillsCatalog.filter((s) => s.category === skillFilterCat);
+
+  const renderLinkField = (field: ProfileLinkField) => (
+    <div key={field.key}>
+      <label
+        htmlFor={`profile-link-${field.key}`}
+        className="mb-1 block text-xs font-medium text-[var(--muted)]"
+      >
+        {field.label}
+      </label>
+      <input
+        id={`profile-link-${field.key}`}
+        type="url"
+        value={links[field.key] ?? ""}
+        onChange={(e) => setLinks((prev) => ({ ...prev, [field.key]: e.target.value }))}
+        className="std-input"
+      />
+    </div>
+  );
 
   const renderAchievementRows = (
     parentType: "experience" | "project",
@@ -858,7 +880,7 @@ export function ProfileEditor() {
                     className="std-pill hover:border-[var(--ink)]"
                   >
                     <LinkIcon className="h-3.5 w-3.5 text-[var(--muted)]" aria-hidden="true" />
-                    <span>{key}</span>
+                    <span>{profileLinkLabel(key)}</span>
                     <ExternalLink className="h-3 w-3 text-[var(--accent)]" aria-hidden="true" />
                   </a>
                 );
@@ -1316,43 +1338,27 @@ export function ProfileEditor() {
                 className="std-input"
               />
             </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">GitHub</label>
-              <input
-                type="url"
-                value={githubUrl}
-                onChange={(e) => setGithubUrl(e.target.value)}
-                className="std-input"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">LinkedIn</label>
-              <input
-                type="url"
-                value={linkedinUrl}
-                onChange={(e) => setLinkedinUrl(e.target.value)}
-                className="std-input"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Portfolio</label>
-              <input
-                type="url"
-                value={portfolioUrl}
-                onChange={(e) => setPortfolioUrl(e.target.value)}
-                className="std-input"
-              />
-            </div>
           </div>
-          <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Otro enlace</label>
-            <input
-              type="url"
-              value={otherUrl}
-              onChange={(e) => setOtherUrl(e.target.value)}
-              className="std-input"
-            />
-          </div>
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-semibold text-[var(--ink)]">Enlaces</legend>
+            <p className="text-xs text-[var(--muted)]">{MAIN_LINKS_HINT}</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {MAIN_LINK_FIELDS.map(renderLinkField)}
+            </div>
+            <details
+              open={showMoreLinks}
+              onToggle={(e) => setShowMoreLinks(e.currentTarget.open)}
+              className="space-y-3"
+            >
+              <summary className="cursor-pointer rounded-[var(--radius-s)] text-xs font-semibold leading-[var(--target-min)] text-[var(--ink)] hover:text-[var(--accent)] active:opacity-75">
+                {MORE_LINKS_SUMMARY}
+              </summary>
+              <p className="text-xs text-[var(--muted)]">{MORE_LINKS_HINT}</p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {MORE_LINK_FIELDS.map(renderLinkField)}
+              </div>
+            </details>
+          </fieldset>
         </div>
       </Drawer>
 

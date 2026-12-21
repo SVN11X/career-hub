@@ -34,6 +34,7 @@ import type {
 import { Badge } from "../components/Badge";
 import { Drawer } from "../components/Drawer";
 import { getLinkIcon, getSkillCategoryIcon } from "../components/icons";
+import { profileLinkLabel } from "../content/profile-links";
 
 type PreviewTab = "document" | "json";
 
@@ -272,7 +273,7 @@ export function PreviewPane() {
                     className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline"
                   >
                     <LinkIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                    {k}
+                    {profileLinkLabel(k)}
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
                 );
