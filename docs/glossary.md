@@ -3,6 +3,7 @@
 - **SSOT (Single Source of Truth):** The local SQLite database (`backend/data/career.db`) that holds the canonical career data from which all CV views, JSON exports, and LinkedIn updates are derived.
 - **ProfileContractV1:** The strict Pydantic v2 export schema (`schema_version = "1.0.0"`) written to `data/profile.json`.
 - **Target View (`target_views`):** A named CV variant identified by a unique `slug` (for example `default` or `it-ot-ai`) with optional headline/summary overrides and an ordered list of visible item IDs.
+- **MCP server:** A local, read-only program (`backend/app/mcp_server.py`) that speaks the Model Context Protocol over stdio, so an AI agent can read the profile, views, quality warnings and LinkedIn diff. It writes and publishes nothing.
 - **View Selection (`view_selections`):** A mapping row linking a `TargetView` to a specific entity (`experience`, `achievement`, `project`, `education`, `certification`, or `skill`) with `sort_order` and `is_visible`.
 - **ItemSkill (`item_skills`):** A polymorphic join linking an achievement, project, or certification to an entry in the `skills` catalog.
 - **Publish Snapshot (`publish_snapshots`):** An immutable audit record storing the serialized JSON, its content SHA-256 hash (excluding `generated_at`), the generated `linkedin_sync.md`, the publish mode (`dry_run` or `github`), and any resulting GitHub commit SHA.

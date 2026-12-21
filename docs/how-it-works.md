@@ -34,6 +34,13 @@ flowchart LR
 - `docs/`: Goals, architecture overview, domain glossary, assumptions, and architectural decision records.
 - `DESIGN.md`: Visual tokens, accessibility rules, light/dark themes, and motion policy.
 
+## MCP server
+
+`backend/app/mcp_server.py` lets an AI agent read the profile through the Model Context Protocol. It is read-only, uses stdio only and opens no network port. Its tools are `list_views`, `get_profile`, `get_quality_warnings` and `get_linkedin_diff`. It reads the same database as the API and never writes or publishes.
+
+- Run it: `uv run --directory backend python -m app.mcp_server`
+- Register it in Claude Code: `claude mcp add career-hub -- uv run --directory <path to backend> python -m app.mcp_server`
+
 ## How to run and verify
 
 - Install: `make install`
