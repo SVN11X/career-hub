@@ -23,7 +23,7 @@ Provide a single local-first workspace that stores all career history, achieveme
 
 - Multi-tenant authentication, hosted cloud databases, or public user accounts.
 - Automated scraping of LinkedIn or bypassing platform login flows.
-- PDF rendering inside `career-hub` (handled downstream by `career-orchestrator`).
+- PDF rendering inside `career-hub` (handled downstream by `cv-generator`, triggered via `career-orchestrator`).
 
 ## Success criteria
 

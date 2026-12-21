@@ -44,5 +44,5 @@ flowchart LR
 
 ## Not covered by this repository
 
-- Generating styled PDF or LaTeX CVs from the exported profile JSON (owned by `career-orchestrator`).
+- Generating styled PDF or LaTeX CVs from the exported profile JSON (owned by `cv-generator`, triggered via `career-orchestrator`).
 - Automated job scraping or matching (owned by downstream `job-hunter` workflows consuming `skills_catalog` aliases).
