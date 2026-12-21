@@ -640,10 +640,14 @@ export function ViewBuilder() {
       >
         <div className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">
+            <label
+              htmlFor="vb-form-nombre-visible"
+              className="mb-1 block text-xs font-medium text-[var(--muted)]"
+            >
               Nombre visible *
             </label>
             <input
+              id="vb-form-nombre-visible"
               type="text"
               value={formDisplayName}
               onChange={(e) => setFormDisplayName(e.target.value)}
@@ -653,8 +657,9 @@ export function ViewBuilder() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Slug *</label>
+              <label htmlFor="vb-form-slug" className="mb-1 block text-xs font-medium text-[var(--muted)]">Slug *</label>
               <input
+                id="vb-form-slug"
                 type="text"
                 value={formSlug}
                 onChange={(e) => setFormSlug(e.target.value)}
@@ -663,8 +668,9 @@ export function ViewBuilder() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Plantilla</label>
+              <label htmlFor="vb-form-plantilla" className="mb-1 block text-xs font-medium text-[var(--muted)]">Plantilla</label>
               <select
+                id="vb-form-plantilla"
                 value={formTemplate}
                 onChange={(e) => setFormTemplate(e.target.value)}
                 className="std-input"
@@ -681,10 +687,14 @@ export function ViewBuilder() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">
+            <label
+              htmlFor="vb-form-titular-personalizado"
+              className="mb-1 block text-xs font-medium text-[var(--muted)]"
+            >
               Titular personalizado (opcional)
             </label>
             <input
+              id="vb-form-titular-personalizado"
               type="text"
               value={formHeadline}
               onChange={(e) => setFormHeadline(e.target.value)}
@@ -693,10 +703,14 @@ export function ViewBuilder() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">
+            <label
+              htmlFor="vb-form-resumen-personalizado"
+              className="mb-1 block text-xs font-medium text-[var(--muted)]"
+            >
               Resumen personalizado (opcional)
             </label>
             <textarea
+              id="vb-form-resumen-personalizado"
               rows={4}
               value={formSummary}
               onChange={(e) => setFormSummary(e.target.value)}

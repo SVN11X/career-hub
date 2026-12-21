@@ -1284,8 +1284,9 @@ export function ProfileEditor() {
       >
         <div className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Nombre</label>
+            <label htmlFor="pe-bio-nombre" className="mb-1 block text-xs font-medium text-[var(--muted)]">Nombre</label>
             <input
+              id="pe-bio-nombre"
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
@@ -1293,8 +1294,9 @@ export function ProfileEditor() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Titular</label>
+            <label htmlFor="pe-bio-titular" className="mb-1 block text-xs font-medium text-[var(--muted)]">Titular</label>
             <input
+              id="pe-bio-titular"
               type="text"
               value={headline}
               onChange={(e) => setHeadline(e.target.value)}
@@ -1302,8 +1304,9 @@ export function ProfileEditor() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Extracto</label>
+            <label htmlFor="pe-bio-extracto" className="mb-1 block text-xs font-medium text-[var(--muted)]">Extracto</label>
             <textarea
+              id="pe-bio-extracto"
               rows={6}
               value={summary}
               onChange={(e) => setSummary(e.target.value)}
@@ -1312,8 +1315,9 @@ export function ProfileEditor() {
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Ubicación</label>
+              <label htmlFor="pe-bio-ubicacion" className="mb-1 block text-xs font-medium text-[var(--muted)]">Ubicación</label>
               <input
+                id="pe-bio-ubicacion"
                 type="text"
                 value={location}
                 onChange={(e) => setLocation(e.target.value)}
@@ -1321,8 +1325,9 @@ export function ProfileEditor() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Email</label>
+              <label htmlFor="pe-bio-email" className="mb-1 block text-xs font-medium text-[var(--muted)]">Email</label>
               <input
+                id="pe-bio-email"
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
@@ -1330,8 +1335,9 @@ export function ProfileEditor() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Teléfono</label>
+              <label htmlFor="pe-bio-telefono" className="mb-1 block text-xs font-medium text-[var(--muted)]">Teléfono</label>
               <input
+                id="pe-bio-telefono"
                 type="text"
                 value={phone}
                 onChange={(e) => setPhone(e.target.value)}
@@ -1395,8 +1401,9 @@ export function ProfileEditor() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Empresa *</label>
+              <label htmlFor="pe-experience-empresa" className="mb-1 block text-xs font-medium text-[var(--muted)]">Empresa *</label>
               <input
+                id="pe-experience-empresa"
                 type="text"
                 value={expCompany}
                 onChange={(e) => setExpCompany(e.target.value)}
@@ -1404,8 +1411,9 @@ export function ProfileEditor() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Cargo *</label>
+              <label htmlFor="pe-experience-cargo" className="mb-1 block text-xs font-medium text-[var(--muted)]">Cargo *</label>
               <input
+                id="pe-experience-cargo"
                 type="text"
                 value={expRole}
                 onChange={(e) => setExpRole(e.target.value)}
@@ -1413,8 +1421,9 @@ export function ProfileEditor() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Contrato</label>
+              <label htmlFor="pe-experience-contrato" className="mb-1 block text-xs font-medium text-[var(--muted)]">Contrato</label>
               <select
+                id="pe-experience-contrato"
                 value={expType}
                 onChange={(e) => setExpType(e.target.value)}
                 className="std-input"
@@ -1426,8 +1435,9 @@ export function ProfileEditor() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Ubicación</label>
+              <label htmlFor="pe-experience-ubicacion" className="mb-1 block text-xs font-medium text-[var(--muted)]">Ubicación</label>
               <input
+                id="pe-experience-ubicacion"
                 type="text"
                 value={expLocation}
                 onChange={(e) => setExpLocation(e.target.value)}
@@ -1435,8 +1445,14 @@ export function ProfileEditor() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Inicio (YYYY-MM) *</label>
+              <label
+                htmlFor="pe-experience-inicio"
+                className="mb-1 block text-xs font-medium text-[var(--muted)]"
+              >
+                Inicio (YYYY-MM) *
+              </label>
               <input
+                id="pe-experience-inicio"
                 type="text"
                 value={expStart}
                 onChange={(e) => setExpStart(e.target.value)}
@@ -1445,8 +1461,9 @@ export function ProfileEditor() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Fin (YYYY-MM)</label>
+              <label htmlFor="pe-experience-fin" className="mb-1 block text-xs font-medium text-[var(--muted)]">Fin (YYYY-MM)</label>
               <input
+                id="pe-experience-fin"
                 type="text"
                 disabled={expCurrent}
                 value={expCurrent ? "" : expEnd}
@@ -1465,8 +1482,14 @@ export function ProfileEditor() {
             Cargo actual
           </label>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Contexto breve</label>
+            <label
+              htmlFor="pe-experience-contexto-breve"
+              className="mb-1 block text-xs font-medium text-[var(--muted)]"
+            >
+              Contexto breve
+            </label>
             <textarea
+              id="pe-experience-contexto-breve"
               rows={3}
               value={expContext}
               onChange={(e) => setExpContext(e.target.value)}
@@ -1498,8 +1521,14 @@ export function ProfileEditor() {
       >
         <div className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Acción / Bullet *</label>
+            <label
+              htmlFor="pe-achievement-accion-bullet"
+              className="mb-1 block text-xs font-medium text-[var(--muted)]"
+            >
+              Acción / Bullet *
+            </label>
             <textarea
+              id="pe-achievement-accion-bullet"
               rows={3}
               value={achAction}
               onChange={(e) => setAchAction(e.target.value)}
@@ -1507,8 +1536,14 @@ export function ProfileEditor() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Métrica (opcional)</label>
+            <label
+              htmlFor="pe-achievement-metrica"
+              className="mb-1 block text-xs font-medium text-[var(--muted)]"
+            >
+              Métrica (opcional)
+            </label>
             <input
+              id="pe-achievement-metrica"
               type="text"
               value={achMetric}
               onChange={(e) => setAchMetric(e.target.value)}
@@ -1517,8 +1552,14 @@ export function ProfileEditor() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Impacto resumido</label>
+            <label
+              htmlFor="pe-achievement-impacto-resumido"
+              className="mb-1 block text-xs font-medium text-[var(--muted)]"
+            >
+              Impacto resumido
+            </label>
             <input
+              id="pe-achievement-impacto-resumido"
               type="text"
               value={achImpact}
               onChange={(e) => setAchImpact(e.target.value)}
@@ -1526,8 +1567,14 @@ export function ProfileEditor() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Skills asociadas</label>
+            <label
+              htmlFor="pe-achievement-skills-asociadas"
+              className="mb-1 block text-xs font-medium text-[var(--muted)]"
+            >
+              Skills asociadas
+            </label>
             <SkillTagInput
+              id="pe-achievement-skills-asociadas"
               catalog={skillsCatalog}
               selectedNames={achSkills}
               onChange={setAchSkills}
@@ -1569,8 +1616,9 @@ export function ProfileEditor() {
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Nombre *</label>
+              <label htmlFor="pe-project-nombre" className="mb-1 block text-xs font-medium text-[var(--muted)]">Nombre *</label>
               <input
+                id="pe-project-nombre"
                 type="text"
                 value={projName}
                 onChange={(e) => setProjName(e.target.value)}
@@ -1578,8 +1626,9 @@ export function ProfileEditor() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Estado</label>
+              <label htmlFor="pe-project-estado" className="mb-1 block text-xs font-medium text-[var(--muted)]">Estado</label>
               <select
+                id="pe-project-estado"
                 value={projStatus}
                 onChange={(e) => setProjStatus(e.target.value as ProjectStatus)}
                 className="std-input"
@@ -1593,8 +1642,9 @@ export function ProfileEditor() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Tagline</label>
+            <label htmlFor="pe-project-tagline" className="mb-1 block text-xs font-medium text-[var(--muted)]">Tagline</label>
             <input
+              id="pe-project-tagline"
               type="text"
               value={projTagline}
               onChange={(e) => setProjTagline(e.target.value)}
@@ -1602,8 +1652,9 @@ export function ProfileEditor() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Descripción</label>
+            <label htmlFor="pe-project-descripcion" className="mb-1 block text-xs font-medium text-[var(--muted)]">Descripción</label>
             <textarea
+              id="pe-project-descripcion"
               rows={3}
               value={projDesc}
               onChange={(e) => setProjDesc(e.target.value)}
@@ -1611,8 +1662,9 @@ export function ProfileEditor() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Repo URL</label>
+            <label htmlFor="pe-project-repo-url" className="mb-1 block text-xs font-medium text-[var(--muted)]">Repo URL</label>
             <input
+              id="pe-project-repo-url"
               type="url"
               value={projRepo}
               onChange={(e) => setProjRepo(e.target.value)}
@@ -1621,8 +1673,9 @@ export function ProfileEditor() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Demo URL</label>
+            <label htmlFor="pe-project-demo-url" className="mb-1 block text-xs font-medium text-[var(--muted)]">Demo URL</label>
             <input
+              id="pe-project-demo-url"
               type="url"
               value={projDemo}
               onChange={(e) => setProjDemo(e.target.value)}
@@ -1630,8 +1683,9 @@ export function ProfileEditor() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Skills</label>
+            <label htmlFor="pe-project-skills" className="mb-1 block text-xs font-medium text-[var(--muted)]">Skills</label>
             <SkillTagInput
+              id="pe-project-skills"
               catalog={skillsCatalog}
               selectedNames={projSkills}
               onChange={setProjSkills}
@@ -1686,8 +1740,14 @@ export function ProfileEditor() {
       >
         <div className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Institución *</label>
+            <label
+              htmlFor="pe-education-institucion"
+              className="mb-1 block text-xs font-medium text-[var(--muted)]"
+            >
+              Institución *
+            </label>
             <input
+              id="pe-education-institucion"
               type="text"
               value={eduInst}
               onChange={(e) => setEduInst(e.target.value)}
@@ -1695,8 +1755,9 @@ export function ProfileEditor() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Título *</label>
+            <label htmlFor="pe-education-titulo" className="mb-1 block text-xs font-medium text-[var(--muted)]">Título *</label>
             <input
+              id="pe-education-titulo"
               type="text"
               value={eduDegree}
               onChange={(e) => setEduDegree(e.target.value)}
@@ -1704,8 +1765,14 @@ export function ProfileEditor() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Área de estudio *</label>
+            <label
+              htmlFor="pe-education-area-de-estudio"
+              className="mb-1 block text-xs font-medium text-[var(--muted)]"
+            >
+              Área de estudio *
+            </label>
             <input
+              id="pe-education-area-de-estudio"
               type="text"
               value={eduField}
               onChange={(e) => setEduField(e.target.value)}
@@ -1714,8 +1781,9 @@ export function ProfileEditor() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Inicio *</label>
+              <label htmlFor="pe-education-inicio" className="mb-1 block text-xs font-medium text-[var(--muted)]">Inicio *</label>
               <input
+                id="pe-education-inicio"
                 type="text"
                 value={eduStart}
                 onChange={(e) => setEduStart(e.target.value)}
@@ -1723,8 +1791,9 @@ export function ProfileEditor() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Fin</label>
+              <label htmlFor="pe-education-fin" className="mb-1 block text-xs font-medium text-[var(--muted)]">Fin</label>
               <input
+                id="pe-education-fin"
                 type="text"
                 value={eduEnd}
                 onChange={(e) => setEduEnd(e.target.value)}
@@ -1733,8 +1802,9 @@ export function ProfileEditor() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Tesis</label>
+            <label htmlFor="pe-education-tesis" className="mb-1 block text-xs font-medium text-[var(--muted)]">Tesis</label>
             <input
+              id="pe-education-tesis"
               type="text"
               value={eduThesis}
               onChange={(e) => setEduThesis(e.target.value)}
@@ -1742,8 +1812,14 @@ export function ProfileEditor() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Honores / Premios</label>
+            <label
+              htmlFor="pe-education-honores-premios"
+              className="mb-1 block text-xs font-medium text-[var(--muted)]"
+            >
+              Honores / Premios
+            </label>
             <textarea
+              id="pe-education-honores-premios"
               rows={3}
               value={eduHonors}
               onChange={(e) => setEduHonors(e.target.value)}
@@ -1794,8 +1870,9 @@ export function ProfileEditor() {
       >
         <div className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Nombre *</label>
+            <label htmlFor="pe-certification-nombre" className="mb-1 block text-xs font-medium text-[var(--muted)]">Nombre *</label>
             <input
+              id="pe-certification-nombre"
               type="text"
               value={certName}
               onChange={(e) => setCertName(e.target.value)}
@@ -1804,8 +1881,9 @@ export function ProfileEditor() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Emisor *</label>
+              <label htmlFor="pe-certification-emisor" className="mb-1 block text-xs font-medium text-[var(--muted)]">Emisor *</label>
               <input
+                id="pe-certification-emisor"
                 type="text"
                 value={certIssuer}
                 onChange={(e) => setCertIssuer(e.target.value)}
@@ -1813,8 +1891,9 @@ export function ProfileEditor() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Estado</label>
+              <label htmlFor="pe-certification-estado" className="mb-1 block text-xs font-medium text-[var(--muted)]">Estado</label>
               <select
+                id="pe-certification-estado"
                 value={certStatus}
                 onChange={(e) => setCertStatus(e.target.value as CertificationStatus)}
                 className="std-input"
@@ -1827,8 +1906,14 @@ export function ProfileEditor() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Emisión *</label>
+              <label
+                htmlFor="pe-certification-emision"
+                className="mb-1 block text-xs font-medium text-[var(--muted)]"
+              >
+                Emisión *
+              </label>
               <input
+                id="pe-certification-emision"
                 type="text"
                 value={certIssueDate}
                 onChange={(e) => setCertIssueDate(e.target.value)}
@@ -1837,8 +1922,14 @@ export function ProfileEditor() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Expiración</label>
+              <label
+                htmlFor="pe-certification-expiracion"
+                className="mb-1 block text-xs font-medium text-[var(--muted)]"
+              >
+                Expiración
+              </label>
               <input
+                id="pe-certification-expiracion"
                 type="text"
                 value={certExpiryDate}
                 onChange={(e) => setCertExpiryDate(e.target.value)}
@@ -1848,8 +1939,14 @@ export function ProfileEditor() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">ID Credencial</label>
+            <label
+              htmlFor="pe-certification-id-credencial"
+              className="mb-1 block text-xs font-medium text-[var(--muted)]"
+            >
+              ID Credencial
+            </label>
             <input
+              id="pe-certification-id-credencial"
               type="text"
               value={certCredId}
               onChange={(e) => setCertCredId(e.target.value)}
@@ -1857,8 +1954,14 @@ export function ProfileEditor() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">URL verificación</label>
+            <label
+              htmlFor="pe-certification-url-verificacion"
+              className="mb-1 block text-xs font-medium text-[var(--muted)]"
+            >
+              URL verificación
+            </label>
             <input
+              id="pe-certification-url-verificacion"
               type="url"
               value={certCredUrl}
               onChange={(e) => setCertCredUrl(e.target.value)}
@@ -1866,8 +1969,9 @@ export function ProfileEditor() {
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Skills</label>
+            <label htmlFor="pe-certification-skills" className="mb-1 block text-xs font-medium text-[var(--muted)]">Skills</label>
             <SkillTagInput
+              id="pe-certification-skills"
               catalog={skillsCatalog}
               selectedNames={certSkills}
               onChange={setCertSkills}
@@ -1908,8 +2012,9 @@ export function ProfileEditor() {
       >
         <div className="space-y-4">
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Nombre *</label>
+            <label htmlFor="pe-skill-nombre" className="mb-1 block text-xs font-medium text-[var(--muted)]">Nombre *</label>
             <input
+              id="pe-skill-nombre"
               type="text"
               value={skillName}
               onChange={(e) => setSkillName(e.target.value)}
@@ -1918,8 +2023,9 @@ export function ProfileEditor() {
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Categoría</label>
+              <label htmlFor="pe-skill-categoria" className="mb-1 block text-xs font-medium text-[var(--muted)]">Categoría</label>
               <select
+                id="pe-skill-categoria"
                 value={skillCategory}
                 onChange={(e) => setSkillCategory(e.target.value as SkillCategory)}
                 className="std-input"
@@ -1932,8 +2038,9 @@ export function ProfileEditor() {
               </select>
             </div>
             <div>
-              <label className="mb-1 block text-xs font-medium text-[var(--muted)]">Nivel (1–5)</label>
+              <label htmlFor="pe-skill-nivel" className="mb-1 block text-xs font-medium text-[var(--muted)]">Nivel (1–5)</label>
               <select
+                id="pe-skill-nivel"
                 value={skillProf}
                 onChange={(e) => setSkillProf(Number(e.target.value))}
                 className="std-input"
@@ -1947,10 +2054,14 @@ export function ProfileEditor() {
             </div>
           </div>
           <div>
-            <label className="mb-1 block text-xs font-medium text-[var(--muted)]">
+            <label
+              htmlFor="pe-skill-aliases"
+              className="mb-1 block text-xs font-medium text-[var(--muted)]"
+            >
               Aliases (separados por coma)
             </label>
             <input
+              id="pe-skill-aliases"
               type="text"
               value={skillAliases}
               onChange={(e) => setSkillAliases(e.target.value)}

@@ -7,6 +7,7 @@ interface SkillTagInputProps {
   selectedNames: string[];
   onChange: (nextNames: string[]) => void;
   placeholder?: string;
+  id?: string;
 }
 
 export function SkillTagInput({
@@ -14,6 +15,7 @@ export function SkillTagInput({
   selectedNames,
   onChange,
   placeholder = "Agregar skill (escribe para buscar o crear)...",
+  id,
 }: SkillTagInputProps) {
   const [query, setQuery] = useState("");
   const [isOpen, setIsOpen] = useState(false);
@@ -76,6 +78,7 @@ export function SkillTagInput({
           </span>
         ))}
         <input
+          id={id}
           type="text"
           value={query}
           onFocus={() => setIsOpen(true)}
