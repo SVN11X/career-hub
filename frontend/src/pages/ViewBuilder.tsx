@@ -53,6 +53,18 @@ const SECTION_ORDER: ViewItemType[] = [
   "skill",
 ];
 
+const CV_TEMPLATE_OPTIONS = [
+  { value: "classic", label: "classic (clásica ATS)" },
+  { value: "sb2nov", label: "sb2nov (compacta moderna)" },
+  { value: "engineeringresumes", label: "engineeringresumes (ingeniería)" },
+  { value: "engineeringclassic", label: "engineeringclassic (ejecutiva clásica)" },
+  { value: "moderncv", label: "moderncv (moderna limpia)" },
+  { value: "harvard", label: "harvard (académica y sobria)" },
+  { value: "ember", label: "ember (editorial)" },
+  { value: "ink", label: "ink (alto contraste)" },
+  { value: "opal", label: "opal (minimalista)" },
+] as const;
+
 function errorText(err: unknown): string {
   if (err instanceof ApiError) return err.detail;
   if (err instanceof Error) return err.message;
@@ -657,9 +669,14 @@ export function ViewBuilder() {
                 onChange={(e) => setFormTemplate(e.target.value)}
                 className="std-input"
               >
-                <option value="classic">classic</option>
-                <option value="modern-compact">modern-compact</option>
-                <option value="executive">executive</option>
+                {!CV_TEMPLATE_OPTIONS.some((opt) => opt.value === formTemplate) && formTemplate && (
+                  <option value={formTemplate}>{formTemplate} (alias legado)</option>
+                )}
+                {CV_TEMPLATE_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
               </select>
             </div>
           </div>

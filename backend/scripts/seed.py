@@ -402,7 +402,7 @@ def seed_database(session: Session) -> dict[str, int]:
                     "Especialista en plataformas de datos analíticos y sistemas LLM/RAG evaluables en producción, "
                     "combinando ingeniería de software rigurosa con métricas de calidad medibles."
                 ),
-                "cv_template": "modern-compact",
+                "cv_template": "sb2nov",
                 "is_default": False,
             },
         ),

@@ -11,7 +11,7 @@ Instructions for any AI agent working in this repository. People read it too.
 
 ## Goal
 - Vision: Provide a single local-first workspace that stores all career history, achievements, skills, and role-specific CV views in SQLite and compiles them into a deterministic JSON contract (`ProfileContractV1`) and actionable LinkedIn diff blocks.
-- Non-goals: Multi-tenant authentication, hosted cloud databases, or public user accounts. Automated scraping of LinkedIn or bypassing platform login flows. PDF rendering inside `career-hub` (handled downstream by `career-orchestrator`).
+- Non-goals: Multi-tenant authentication, hosted cloud databases, or public user accounts. Automated scraping of LinkedIn or bypassing platform login flows. PDF rendering inside `career-hub` (handled downstream by `cv-generator`, triggered via `career-orchestrator`).
 - Priorities: Data integrity and determinism (no silent data loss, no noisy Git diffs). Clarity and usability (low cognitive load, WCAG 2.2 AA contrast, keyboard navigation, light and dark themes). Local-first reliability (full offline workflow via Dry-Run when GitHub credentials are absent).
 - Full text: docs/goals.md. Read it before planning.
 
