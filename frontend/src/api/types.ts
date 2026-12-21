@@ -406,3 +406,50 @@ export interface PublishResponse {
   exported_files: string[];
   diff: DiffResult;
 }
+
+export type ImportSectionId =
+  | "profile"
+  | "experiences"
+  | "education"
+  | "certifications"
+  | "skills";
+
+export interface ImportFile {
+  name: string;
+  content_base64: string;
+}
+
+export interface ImportNewItem {
+  key: string;
+  label: string;
+  fields: Record<string, string>;
+  importable: boolean;
+  reason: string | null;
+}
+
+export interface ImportDifference {
+  field: string;
+  linkedin: string;
+  careerhub: string;
+}
+
+export interface ImportMatchedItem {
+  label: string;
+  differences: ImportDifference[];
+}
+
+export interface ImportSection {
+  provided: boolean;
+  new: ImportNewItem[];
+  matched: ImportMatchedItem[];
+  missing: { label: string }[];
+}
+
+export interface ImportPreviewResponse {
+  sections: Record<ImportSectionId, ImportSection>;
+}
+
+export interface ImportApplyResponse {
+  created: string[];
+  skipped: { key: string; reason: string }[];
+}

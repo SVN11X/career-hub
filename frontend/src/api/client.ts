@@ -8,6 +8,9 @@ import type {
   EducationPayload,
   Experience,
   ExperiencePayload,
+  ImportApplyResponse,
+  ImportFile,
+  ImportPreviewResponse,
   Profile,
   ProfileUpdate,
   Project,
@@ -234,4 +237,16 @@ export const api = {
   listSnapshots: () => request<SnapshotSummary[]>("/api/sync/snapshots"),
   getSnapshot: (id: string) =>
     request<SnapshotDetail>(`/api/sync/snapshots/${id}`),
+
+  // LinkedIn data export import
+  previewLinkedInImport: (files: ImportFile[]) =>
+    request<ImportPreviewResponse>("/api/import/linkedin/preview", {
+      method: "POST",
+      body: JSON.stringify({ files }),
+    }),
+  applyLinkedInImport: (files: ImportFile[], keys: string[]) =>
+    request<ImportApplyResponse>("/api/import/linkedin/apply", {
+      method: "POST",
+      body: JSON.stringify({ files, keys }),
+    }),
 };

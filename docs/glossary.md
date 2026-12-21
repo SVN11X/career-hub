@@ -7,3 +7,4 @@
 - **ItemSkill (`item_skills`):** A polymorphic join linking an achievement, project, or certification to an entry in the `skills` catalog.
 - **Publish Snapshot (`publish_snapshots`):** An immutable audit record storing the serialized JSON, its content SHA-256 hash (excluding `generated_at`), the generated `linkedin_sync.md`, the publish mode (`dry_run` or `github`), and any resulting GitHub commit SHA.
 - **Dry-Run:** Local-only export mode that writes `backend/exports/data/profile.json` and `backend/exports/outputs/linkedin_sync.md` and records a snapshot without calling the GitHub API.
+- **LinkedIn data export:** The zip of CSV files the account owner downloads from LinkedIn (Configuración, Privacidad de datos, Obtener una copia de tus datos). career-hub reads it in the Importar screen. It is not scraping.
