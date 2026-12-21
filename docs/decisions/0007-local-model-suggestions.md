@@ -1,9 +1,9 @@
 # 0007. Wording suggestions from a local model
 
-- Status: proposed
+- Status: accepted
 - Date: 2026-12-21
 - Proposed by: Claude Code
-- Accepted by: pending
+- Accepted by: owner, in the Claude Code session of 2026-12-21 ("haz tu lo pendiente")
 
 ## Context
 
