@@ -20,6 +20,7 @@ All notable changes to `career-hub` are documented in this file. The format foll
 - Read-only MCP server (`python -m app.mcp_server`, stdio) that lets AI agents read the profile, views, quality warnings and the LinkedIn diff (`docs/decisions/0006-mcp-server.md`).
 
 ### Changed
+- The LinkedIn import comparison ignores line breaks, spacing and bullet marks. LinkedIn's export drops every line break from the summary and descriptions, so text with paragraphs no longer shows as different when the words match.
 - Every form label in the profile editor and the view builder is now tied to its field with `htmlFor` and `id`, so screen readers announce the field name.
 - The backend is formatted with `ruff format` (formatting only, the syntax trees are identical), and `make lint` now runs `ruff format --check`.
 - The bio drawer keeps link keys it does not show, so saving never drops a stored link. Link pills and the CV preview show readable names instead of raw keys, and every link field has an associated label.
