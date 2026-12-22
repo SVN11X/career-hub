@@ -111,6 +111,11 @@ def _without_achievement_dates(items: list[dict[str, Any]]) -> list[dict[str, An
     ]
 
 
+def _without_certification_cost(items: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Drop cost from certifications because LinkedIn does not show it."""
+    return [{k: v for k, v in item.items() if k != "cost"} for item in items]
+
+
 def _compare_keyed_collection(
     section: str,
     prev_items: list[dict[str, Any]],
@@ -366,8 +371,8 @@ def compute_diff_against_payload(
     # 6. Certifications
     cert_diffs, cert_changed = _compare_keyed_collection(
         "certifications",
-        prev.get("certifications", []),
-        curr.get("certifications", []),
+        _without_certification_cost(prev.get("certifications", [])),
+        _without_certification_cost(curr.get("certifications", [])),
         lambda c: f"{c['name']} ({c['issuer']})",
     )
     if cert_diffs:
