@@ -89,7 +89,15 @@ class CertificationV1(StrictContractModel):
     credential_id: str | None = None
     credential_url: str | None = None
     status: Literal["active", "in_progress", "expired"]
+    cost: Literal["paid", "free"] | None = None
     skills: list[str] = Field(default_factory=list)
+
+    @model_serializer(mode="wrap")
+    def _omit_empty_cost(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if data.get("cost") is None:
+            data.pop("cost", None)
+        return data
 
 
 class SkillCatalogEntryV1(StrictContractModel):

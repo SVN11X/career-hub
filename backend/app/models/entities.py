@@ -157,6 +157,7 @@ class Certification(SQLModel, table=True):
     credential_id: str | None = Field(default=None)
     credential_url: str | None = Field(default=None)
     status: str = Field(default="active")
+    cost: str | None = Field(default=None)
 
 
 class Skill(SQLModel, table=True):

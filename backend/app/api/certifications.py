@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from typing import Literal
+
 from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
@@ -26,6 +28,7 @@ class CertificationPayload(BaseModel):
     credential_id: str | None = None
     credential_url: str | None = None
     status: str = "active"
+    cost: Literal["paid", "free"] | None = None
     skill_ids: list[str] = Field(default_factory=list)
     skill_names: list[str] = Field(default_factory=list)
 
@@ -40,6 +43,7 @@ class CertificationRead(BaseModel):
     credential_id: str | None
     credential_url: str | None
     status: str
+    cost: Literal["paid", "free"] | None = None
     skills: list[SkillBrief] = Field(default_factory=list)
 
 
@@ -63,6 +67,7 @@ def _to_read(cert: Certification, skills: list[SkillBrief]) -> CertificationRead
         credential_id=cert.credential_id,
         credential_url=cert.credential_url,
         status=cert.status,
+        cost=cert.cost,  # type: ignore[arg-type]
         skills=skills,
     )
 
@@ -104,6 +109,7 @@ def create_certification(
         credential_id=payload.credential_id.strip() if payload.credential_id else None,
         credential_url=payload.credential_url.strip() if payload.credential_url else None,
         status=payload.status,
+        cost=payload.cost,
     )
     session.add(cert)
     session.flush()
@@ -140,6 +146,7 @@ def update_certification(
     cert.credential_id = payload.credential_id.strip() if payload.credential_id else None
     cert.credential_url = payload.credential_url.strip() if payload.credential_url else None
     cert.status = payload.status
+    cert.cost = payload.cost
     session.add(cert)
     skills = sync_item_skills(
         session,

@@ -282,6 +282,7 @@ def compile_profile_contract(
             credential_id=c.credential_id,
             credential_url=c.credential_url,
             status=c.status,  # type: ignore[arg-type]
+            cost=c.cost,  # type: ignore[arg-type]
             skills=skill_names_by_item.get(("certification", c.id), []),
         )
         for c in certifications_sorted

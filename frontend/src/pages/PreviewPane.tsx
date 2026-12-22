@@ -35,6 +35,7 @@ import type {
 import { Badge } from "../components/Badge";
 import { Drawer } from "../components/Drawer";
 import { getLinkIcon, getSkillCategoryIcon } from "../components/icons";
+import { hideFreeCertifications } from "../content/certification-cost";
 import { profileLinkLabel } from "../content/profile-links";
 
 type PreviewTab = "document" | "json";
@@ -114,6 +115,11 @@ export function PreviewPane() {
       skills: orderByIds(contract.skills_catalog, byType.skills),
     };
   }, [contract, activeView]);
+
+  const paidCertifications = useMemo(
+    () => hideFreeCertifications(projected.certifications),
+    [projected.certifications],
+  );
 
   const resumeMutation = useMutation({
     mutationFn: (slug: string) => api.downloadJsonResume(slug || undefined),
@@ -420,13 +426,13 @@ export function PreviewPane() {
             </section>
           )}
 
-          {projected.certifications.length > 0 && (
+          {paidCertifications.length > 0 && (
             <section className="space-y-2.5">
               <h2 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-[var(--muted)]">
                 <Award className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
                 Certificaciones
               </h2>
-              {projected.certifications.map((cert) => (
+              {paidCertifications.map((cert) => (
                 <div
                   key={cert.id}
                   className="flex flex-wrap items-baseline justify-between gap-2 text-sm"

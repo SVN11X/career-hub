@@ -38,6 +38,7 @@ import { api, ApiError } from "../api/client";
 import type {
   Achievement,
   Certification,
+  CertificationCost,
   CertificationStatus,
   Education,
   Experience,
@@ -71,6 +72,7 @@ import {
   type ProfileLinkField,
 } from "../content/profile-links";
 import { AchievementWordingSuggest } from "../components/AchievementWordingSuggest";
+import { CERT_COST_OPTIONS, certificationCostLabel } from "../content/certification-cost";
 
 type EditorTab =
   | "bio"
@@ -220,6 +222,7 @@ export function ProfileEditor() {
   const [certCredId, setCertCredId] = useState("");
   const [certCredUrl, setCertCredUrl] = useState("");
   const [certStatus, setCertStatus] = useState<CertificationStatus>("active");
+  const [certCost, setCertCost] = useState<CertificationCost | "">("");
   const [certSkills, setCertSkills] = useState<string[]>([]);
 
   const [skillName, setSkillName] = useState("");
@@ -298,6 +301,7 @@ export function ProfileEditor() {
     setCertCredId(item?.credential_id ?? "");
     setCertCredUrl(item?.credential_url ?? "");
     setCertStatus(item?.status ?? "active");
+    setCertCost(item?.cost ?? "");
     setCertSkills(item ? item.skills.map((s) => s.name) : []);
     setDrawer({ kind: "certification", item });
   };
@@ -497,6 +501,7 @@ export function ProfileEditor() {
         credential_id: certCredId || null,
         credential_url: certCredUrl || null,
         status: certStatus,
+        cost: certCost || null,
         skill_names: certSkills,
       };
       if (drawer?.kind === "certification" && drawer.item) {
@@ -1236,6 +1241,12 @@ export function ProfileEditor() {
                     );
                   })}
                 </div>
+                <div className="flex flex-wrap items-center gap-1.5">
+                {certificationCostLabel(cert.cost) && (
+                  <Badge tone={cert.cost === "paid" ? "info" : "neutral"}>
+                    {certificationCostLabel(cert.cost)}
+                  </Badge>
+                )}
                 <Badge
                   tone={
                     cert.status === "active"
@@ -1254,6 +1265,7 @@ export function ProfileEditor() {
                   )}
                   {cert.status}
                 </Badge>
+                </div>
               </div>
             </article>
           ))}
@@ -1988,6 +2000,21 @@ export function ProfileEditor() {
                 onChange={(e) => setCertIssuer(e.target.value)}
                 className="std-input"
               />
+            </div>
+            <div>
+              <label htmlFor="pe-certification-tipo" className="mb-1 block text-xs font-medium text-[var(--muted)]">Tipo</label>
+              <select
+                id="pe-certification-tipo"
+                value={certCost}
+                onChange={(e) => setCertCost(e.target.value as CertificationCost | "")}
+                className="std-input"
+              >
+                {CERT_COST_OPTIONS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.label}
+                  </option>
+                ))}
+              </select>
             </div>
             <div>
               <label htmlFor="pe-certification-estado" className="mb-1 block text-xs font-medium text-[var(--muted)]">Estado</label>

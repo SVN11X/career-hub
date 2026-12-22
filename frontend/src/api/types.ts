@@ -9,6 +9,7 @@ export type SkillCategory =
 
 export type ProjectStatus = "active" | "completed" | "archived";
 export type CertificationStatus = "active" | "in_progress" | "expired";
+export type CertificationCost = "paid" | "free";
 export type ViewItemType =
   | "experience"
   | "achievement"
@@ -178,6 +179,7 @@ export interface Certification {
   credential_id: string | null;
   credential_url: string | null;
   status: CertificationStatus;
+  cost: CertificationCost | null;
   skills: SkillBrief[];
 }
 
@@ -189,6 +191,7 @@ export interface CertificationPayload {
   credential_id: string | null;
   credential_url: string | null;
   status: CertificationStatus;
+  cost: CertificationCost | null;
   skill_ids?: string[];
   skill_names?: string[];
 }
@@ -295,6 +298,7 @@ export interface ContractCertificationV1 {
   credential_id: string | null;
   credential_url: string | null;
   status: CertificationStatus;
+  cost?: CertificationCost;
   skills: string[];
 }
 
