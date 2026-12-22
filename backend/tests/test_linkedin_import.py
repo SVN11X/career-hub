@@ -387,3 +387,24 @@ def test_parenthetical_suffixes_do_not_split_a_match(
         assert sections[section]["new"] == []
         assert sections[section]["missing"] == []
         assert len(sections[section]["matched"]) == 1
+
+
+def test_imported_certifications_past_their_expiry_are_expired(
+    api_client: TestClient, db_session: Session
+) -> None:
+    certs = (
+        "Name,Url,Authority,Started On,Finished On,License Number\n"
+        "Old Cert,,Demo Cloud,Jan 2020,Jan 2021,\n"
+        "Live Cert,,Demo Cloud,Jan 2024,Jan 2099,\n"
+        "Open Cert,,Demo Cloud,Jan 2024,,\n"
+    )
+    files = [payload("export.zip", make_zip({"Certifications.csv": certs}))]
+    keys = [
+        n["key"]
+        for n in _preview(api_client, {"Certifications.csv": certs})["certifications"]["new"]
+    ]
+    resp = api_client.post("/api/import/linkedin/apply", json={"files": files, "keys": keys})
+    assert len(resp.json()["created"]) == 3
+
+    statuses = {c.name: c.status for c in db_session.exec(select(Certification)).all()}
+    assert statuses == {"Old Cert": "expired", "Live Cert": "active", "Open Cert": "active"}

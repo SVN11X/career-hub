@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import APIRouter, Depends, HTTPException, status
@@ -8,7 +9,7 @@ from sqlmodel import Session, select
 
 from app.db import get_session
 from app.models import Achievement, Certification, Education, Experience, Skill
-from app.services.exporter import ensure_default_profile
+from app.services.exporter import _is_past, ensure_default_profile
 from app.services.linkedin_import import (
     ImportInputError,
     compare_export,
@@ -155,15 +156,17 @@ def _create_item(session: Session, profile_id: str, section: str, item: dict[str
             )
         )
     elif section == "certifications":
+        expiry = date_value(item["end"])
         session.add(
             Certification(
                 profile_id=profile_id,
                 name=item["name"],
                 issuer=item["issuer"],
                 issue_date=date_value(item["start"]),
-                expiry_date=date_value(item["end"]),
+                expiry_date=expiry,
                 credential_id=item["credential_id"] or None,
                 credential_url=item["credential_url"] or None,
+                status="expired" if _is_past(expiry, datetime.now(UTC).date()) else "active",
             )
         )
     else:
