@@ -8,7 +8,14 @@ const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
       staleTime: 10_000,
-      refetchOnWindowFocus: false,
+      // Shows what another device changed when the owner comes back to this one.
+      refetchOnWindowFocus: true,
+      // The service worker answers without signal, so a query must still run.
+      networkMode: "always",
+    },
+    mutations: {
+      // The default waits for the signal and then saves, over what another device changed.
+      networkMode: "always",
     },
   },
 });

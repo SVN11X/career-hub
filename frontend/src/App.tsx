@@ -1,9 +1,13 @@
-import { useQuery } from "@tanstack/react-query";
-import { Briefcase, Eye, GitCompareArrows, Layers, Upload, User } from "lucide-react";
-import { useState } from "react";
-import { api } from "./api/client";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { Briefcase, Eye, GitCompareArrows, Layers, LogOut, Upload, User } from "lucide-react";
+import { useEffect, useState } from "react";
+import { api, SESSION_ENDED } from "./api/client";
+import { SESSION_KEY, signOut, useSession } from "./api/session";
+import { OfflineNotice } from "./components/OfflineNotice";
 import { ThemeToggle } from "./components/ThemeToggle";
+import { needsLogin } from "./content/session";
 import { ImportCenter } from "./pages/ImportCenter";
+import { Login } from "./pages/Login";
 import { OpeningsBoard } from "./pages/OpeningsBoard";
 import { PreviewPane } from "./pages/PreviewPane";
 import { ProfileEditor } from "./pages/ProfileEditor";
@@ -12,8 +16,56 @@ import { ViewBuilder } from "./pages/ViewBuilder";
 
 type Screen = "editor" | "views" | "preview" | "sync" | "import" | "openings";
 
+const PHONE = "(max-width: 639px)";
+
 export function App() {
-  const [screen, setScreen] = useState<Screen>("editor");
+  const queryClient = useQueryClient();
+  const session = useSession();
+  const hosted = session.data?.hosted ?? false;
+
+  useEffect(() => {
+    const showLogin = () => void queryClient.invalidateQueries({ queryKey: SESSION_KEY });
+    window.addEventListener(SESSION_ENDED, showLogin);
+    return () => window.removeEventListener(SESSION_ENDED, showLogin);
+  }, [queryClient]);
+
+  useEffect(() => {
+    if (hosted && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch((err: unknown) => {
+        console.error("The app will not open without signal.", err);
+      });
+    }
+  }, [hosted]);
+
+  if (session.isPending) {
+    return (
+      <p role="status" className="p-8 text-center text-sm text-[var(--muted)]">
+        Abriendo career-hub...
+      </p>
+    );
+  }
+  if (session.isError) {
+    return (
+      <div role="alert" className="mx-auto max-w-md space-y-4 p-8 text-sm">
+        <p>No se pudo conectar con career-hub. Revisa tu conexión.</p>
+        <button
+          type="button"
+          className="std-btn-primary"
+          disabled={session.isFetching}
+          onClick={() => void session.refetch()}
+        >
+          Reintentar
+        </button>
+      </div>
+    );
+  }
+  return needsLogin(session.data) ? <Login /> : <Workspace hosted={hosted} />;
+}
+
+function Workspace({ hosted }: { hosted: boolean }) {
+  const [screen, setScreen] = useState<Screen>(() =>
+    window.matchMedia(PHONE).matches ? "openings" : "editor",
+  );
 
   const diffQuery = useQuery({
     queryKey: ["sync-diff"],
@@ -23,22 +75,34 @@ export function App() {
 
   const hasChanges = diffQuery.data?.has_changes ?? false;
 
-  const navItems: { id: Screen; label: string; icon: typeof User; badge?: boolean }[] = [
+  const navItems: {
+    id: Screen;
+    label: string;
+    phoneLabel?: string;
+    icon: typeof User;
+    badge?: boolean;
+  }[] = [
     { id: "editor", label: "Perfil", icon: User },
     { id: "views", label: "Vistas", icon: Layers },
-    { id: "preview", label: "Vista Previa", icon: Eye },
+    { id: "preview", label: "Vista Previa", phoneLabel: "Previa", icon: Eye },
     { id: "sync", label: "Sync", icon: GitCompareArrows, badge: hasChanges },
     { id: "import", label: "Importar", icon: Upload },
     { id: "openings", label: "Ofertas", icon: Briefcase },
   ];
+  const phoneItems = [...navItems.slice(-1), ...navItems.slice(0, -1)];
+
+  const open = (id: Screen) => {
+    setScreen(id);
+    window.scrollTo(0, 0);
+  };
 
   return (
     <div className="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
-      <header className="sticky top-0 z-20 bg-[var(--paper)]/92 backdrop-blur-md">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-8">
+      <header className="sticky top-0 z-20 bg-[var(--paper)]/92 pt-[env(safe-area-inset-top)] backdrop-blur-md">
+        <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-4">
           <button
             type="button"
-            onClick={() => setScreen("editor")}
+            onClick={() => open("editor")}
             className="flex items-center gap-2 text-left"
           >
             <span
@@ -51,7 +115,7 @@ export function App() {
           </button>
 
           <nav
-            className="inline-flex flex-wrap items-center gap-1 rounded-[var(--radius-full)] border border-[var(--line)] bg-[var(--chip-bg)] p-1"
+            className="hidden flex-wrap items-center gap-1 rounded-[var(--radius-full)] border border-[var(--line)] bg-[var(--chip-bg)] p-1 sm:inline-flex"
             aria-label="Navegación principal"
           >
             {navItems.map((item) => {
@@ -62,7 +126,7 @@ export function App() {
                   key={item.id}
                   type="button"
                   aria-current={active ? "page" : undefined}
-                  onClick={() => setScreen(item.id)}
+                  onClick={() => open(item.id)}
                   className={`inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-[var(--radius-full)] px-3.5 text-xs font-semibold transition-colors sm:text-sm ${
                     active
                       ? "bg-[var(--cta-bg)] text-[var(--cta-ink)]"
@@ -82,11 +146,27 @@ export function App() {
             })}
           </nav>
 
-          <ThemeToggle />
+          <div className="flex items-center gap-1">
+            <ThemeToggle />
+            {hosted && (
+              <button
+                type="button"
+                className="std-btn-icon"
+                aria-label="Cerrar sesión"
+                title="Cerrar sesión"
+                onClick={() => {
+                  signOut().catch(() => window.location.reload());
+                }}
+              >
+                <LogOut className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl px-4 pb-20 pt-4 sm:px-8">
+      <main className="mx-auto max-w-5xl px-4 pb-28 pt-4 sm:px-8 sm:pb-20">
+        <OfflineNotice />
         {screen === "editor" && <ProfileEditor />}
         {screen === "views" && <ViewBuilder />}
         {screen === "preview" && <PreviewPane />}
@@ -94,6 +174,41 @@ export function App() {
         {screen === "import" && <ImportCenter />}
         {screen === "openings" && <OpeningsBoard />}
       </main>
+
+      <nav
+        className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-6 border-t border-[var(--line)] bg-[var(--paper)] pb-[env(safe-area-inset-bottom)] sm:hidden"
+        aria-label="Navegación principal"
+      >
+        {phoneItems.map((item) => {
+          const Icon = item.icon;
+          const active = screen === item.id;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              aria-current={active ? "page" : undefined}
+              onClick={() => open(item.id)}
+              className={`relative flex min-h-[3.5rem] min-w-0 flex-col items-center justify-center gap-1 text-xs tracking-tight ${
+                active ? "font-bold text-[var(--ink)]" : "font-medium text-[var(--muted)]"
+              }`}
+            >
+              {active && (
+                <span
+                  className="absolute inset-x-3 top-0 h-0.5 bg-[var(--accent)]"
+                  aria-hidden="true"
+                />
+              )}
+              <Icon className="h-5 w-5" aria-hidden="true" />
+              {item.phoneLabel ?? item.label}
+              {item.badge && (
+                <span className="absolute right-3 top-2 h-2 w-2 rounded-full bg-[var(--accent)]">
+                  <span className="sr-only">Cambios pendientes</span>
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
     </div>
   );
 }

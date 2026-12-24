@@ -177,12 +177,12 @@ export function PreviewPane() {
     <div className="space-y-6">
       {/* Compact editorial toolbar */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2">
           <select
             aria-label="Seleccionar vista"
             value={selectedSlug}
             onChange={(e) => setSelectedSlug(e.target.value)}
-            className="std-input !w-auto !min-h-[2.35rem] !rounded-[var(--radius-full)] !px-4 !text-xs font-semibold"
+            className="std-input !w-auto max-w-full !min-h-[2.35rem] !rounded-[var(--radius-full)] !px-4 !text-xs font-semibold"
           >
             <option value="">Perfil maestro completo</option>
             {viewSlugs.map((v) => (
@@ -392,7 +392,7 @@ export function PreviewPane() {
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
                       <h3 className="text-sm font-bold text-[var(--ink)]">{proj.name}</h3>
                       {proj.repo_url && (
-                        <span className="font-mono text-xs text-[var(--muted)]">
+                        <span className="min-w-0 break-all font-mono text-xs text-[var(--muted)]">
                           {proj.repo_url}
                         </span>
                       )}

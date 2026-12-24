@@ -31,6 +31,7 @@ import type {
 } from "./types";
 
 import type { Opening, OpeningStatus } from "../content/openings";
+import type { SessionInfo } from "../content/session";
 
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 
@@ -46,7 +47,13 @@ export class ApiError extends Error {
   }
 }
 
+/** Sent when the session ended, so the app shows the login again. */
+export const SESSION_ENDED = "career-hub:session-ended";
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  if (init?.method && !navigator.onLine) {
+    throw new ApiError(0, "Sin conexión. No se guardó el cambio, inténtalo cuando vuelva la señal.");
+  }
   const response = await fetch(`${API_BASE}${path}`, {
     ...init,
     headers: {
@@ -54,6 +61,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       ...(init?.headers ?? {}),
     },
   });
+
+  if (response.status === 401) window.dispatchEvent(new Event(SESSION_ENDED));
 
   if (!response.ok) {
     let detail = `Error HTTP ${response.status}`;
@@ -76,6 +85,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  // Session of the hosted app
+  getSession: () => request<SessionInfo>("/api/session"),
+  logout: () => request<void>("/auth/logout", { method: "POST" }),
+
   // Profile
   getProfile: () => request<Profile>("/api/profile"),
   updateProfile: (payload: ProfileUpdate) =>
