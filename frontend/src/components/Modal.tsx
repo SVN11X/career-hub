@@ -1,5 +1,7 @@
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { useDialog } from "./useDialog";
 
 interface ModalProps {
   open: boolean;
@@ -10,9 +12,13 @@ interface ModalProps {
 }
 
 export function Modal({ open, title, onClose, children, wide = false }: ModalProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialog(panelRef, open, onClose);
+
   if (!open) return null;
 
-  return (
+  // In the body, so the spacing of the page does not move it.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
       role="dialog"
@@ -20,7 +26,9 @@ export function Modal({ open, title, onClose, children, wide = false }: ModalPro
       aria-label={title}
     >
       <div
-        className={`flex max-h-[85vh] w-full flex-col rounded-[var(--radius-m)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] shadow-xl ${
+        ref={panelRef}
+        tabIndex={-1}
+        className={`flex max-h-[85vh] w-full flex-col rounded-[var(--radius-m)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] shadow-xl focus:outline-none ${
           wide ? "max-w-4xl" : "max-w-lg"
         }`}
       >
@@ -37,6 +45,7 @@ export function Modal({ open, title, onClose, children, wide = false }: ModalPro
         </div>
         <div className="overflow-y-auto p-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

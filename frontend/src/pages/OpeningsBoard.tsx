@@ -101,13 +101,13 @@ function DemandList({
             <button
               type="button"
               onClick={() => onPick(name)}
-              aria-label={`${name}, en ${amount} de ${total} ofertas. Buscar`}
               className="w-full rounded-[var(--radius-s)] px-2 py-1.5 text-left text-sm hover:bg-[var(--surface-subtle)]"
             >
               <span className="flex justify-between gap-3">
                 <span className="min-w-0 break-words">{name}</span>
                 <span className="shrink-0 tabular-nums text-[var(--muted)]">
                   {amount} de {total}
+                  <span className="sr-only"> ofertas. Buscar</span>
                 </span>
               </span>
               <span className="mt-1 block h-1.5 rounded-[var(--radius-full)] bg-[var(--surface-subtle)]">

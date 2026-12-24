@@ -25,6 +25,7 @@ import { api, ApiError } from "../api/client";
 import type { ChangeType, PublishMode, SnapshotDetail } from "../api/types";
 import { Badge } from "../components/Badge";
 import { getSectionIcon } from "../components/icons";
+import { LoadError } from "../components/LoadError";
 import { Modal } from "../components/Modal";
 import { Toast, type ToastMessage } from "../components/Toast";
 
@@ -126,12 +127,11 @@ export function SyncCenter() {
 
   if (diffQuery.isError || !diff) {
     return (
-      <div
-        role="alert"
-        className="rounded-[var(--radius-m)] border border-[var(--bad)] bg-[var(--bad-bg)] p-6 text-sm text-[var(--bad)]"
-      >
-        No se pudo consultar el estado de sincronización.
-      </div>
+      <LoadError
+        message="No se pudo consultar el estado de sincronización."
+        retrying={diffQuery.isFetching}
+        onRetry={() => void diffQuery.refetch()}
+      />
     );
   }
 
@@ -146,7 +146,7 @@ export function SyncCenter() {
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex flex-wrap items-center gap-2.5">
-              <h1 className="inline-flex items-center gap-2.5 text-[var(--text-xl)] font-bold text-[var(--ink)]">
+              <h1 className="inline-flex items-center gap-2.5 text-[length:var(--text-xl)] font-bold text-[var(--ink)]">
                 <GitCompareArrows className="h-6 w-6 text-[var(--accent)]" aria-hidden="true" />
                 Sync
               </h1>
@@ -299,7 +299,11 @@ export function SyncCenter() {
                       {copiedKey === block.section_key ? "Copiado" : "Copiar"}
                     </button>
                   </div>
-                  <pre className="max-h-52 overflow-auto whitespace-pre-wrap bg-[var(--surface-subtle)] p-4 font-sans text-xs leading-relaxed text-[var(--ink)]">
+                  <pre
+                    tabIndex={0}
+                    role="region"
+                    aria-label={`Texto de ${block.title}`}
+                    className="max-h-52 overflow-auto whitespace-pre-wrap bg-[var(--surface-subtle)] p-4 font-sans text-xs leading-relaxed text-[var(--ink)]">
                     {block.copy_text}
                   </pre>
                 </div>
@@ -314,7 +318,8 @@ export function SyncCenter() {
         <button
           type="button"
           onClick={() => setShowDiffDetails((v) => !v)}
-          className="flex w-full items-center justify-between text-left"
+          aria-expanded={showDiffDetails}
+          className="flex min-h-9 w-full items-center justify-between text-left"
         >
           <span className="inline-flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
             {showDiffDetails ? (
@@ -422,7 +427,11 @@ export function SyncCenter() {
               <h4 className="mb-1 text-xs font-semibold uppercase text-[var(--muted)]">
                 linkedin_sync.md
               </h4>
-              <pre className="max-h-56 overflow-auto rounded-[var(--radius-s)] border border-[var(--line)] bg-[var(--surface-subtle)] p-3 font-mono text-xs text-[var(--ink)]">
+              <pre
+                tabIndex={0}
+                role="region"
+                aria-label="linkedin_sync.md"
+                className="max-h-56 overflow-auto rounded-[var(--radius-s)] border border-[var(--line)] bg-[var(--surface-subtle)] p-3 font-mono text-xs text-[var(--ink)]">
                 {inspectedSnapshot.diff_summary_md || "(vacío)"}
               </pre>
             </div>
@@ -430,7 +439,11 @@ export function SyncCenter() {
               <h4 className="mb-1 text-xs font-semibold uppercase text-[var(--muted)]">
                 profile.json
               </h4>
-              <pre className="max-h-72 overflow-auto rounded-[var(--radius-s)] bg-[var(--code-bg)] p-3 font-mono text-xs text-[var(--code-ink)]">
+              <pre
+                tabIndex={0}
+                role="region"
+                aria-label="profile.json"
+                className="max-h-72 overflow-auto rounded-[var(--radius-s)] bg-[var(--code-bg)] p-3 font-mono text-xs text-[var(--code-ink)]">
                 {inspectedSnapshot.payload_json}
               </pre>
             </div>

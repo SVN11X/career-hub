@@ -1,4 +1,7 @@
 import { AlertCircle, CheckCircle2, X } from "lucide-react";
+import { useEffect, useRef } from "react";
+
+const SUCCESS_MS = 6000;
 
 export interface ToastMessage {
   tone: "success" | "error";
@@ -11,13 +14,23 @@ interface ToastProps {
 }
 
 export function Toast({ message, onDismiss }: ToastProps) {
+  const dismissRef = useRef(onDismiss);
+  useEffect(() => {
+    dismissRef.current = onDismiss;
+  });
+  useEffect(() => {
+    if (message?.tone !== "success") return;
+    const timer = setTimeout(() => dismissRef.current(), SUCCESS_MS);
+    return () => clearTimeout(timer);
+  }, [message]);
+
   if (!message) return null;
 
   const isSuccess = message.tone === "success";
   return (
     <div
       role={isSuccess ? "status" : "alert"}
-      className={`mb-4 flex items-center justify-between rounded-[var(--radius-s)] border px-4 py-2.5 text-sm font-medium ${
+      className={`fixed inset-x-4 top-[calc(4.5rem+env(safe-area-inset-top))] z-[60] mx-auto flex max-w-lg items-center justify-between rounded-[var(--radius-s)] border px-4 py-2.5 text-sm font-medium ${
         isSuccess
           ? "border-[var(--good)]/50 bg-[var(--good-bg)] text-[var(--good)]"
           : "border-[var(--bad)]/50 bg-[var(--bad-bg)] text-[var(--bad)]"
@@ -34,7 +47,7 @@ export function Toast({ message, onDismiss }: ToastProps) {
       <button
         type="button"
         onClick={onDismiss}
-        className="ml-4 rounded p-1 hover:bg-black/10"
+        className="ml-4 inline-flex min-h-8 min-w-8 items-center justify-center rounded hover:bg-black/10"
         aria-label="Cerrar notificación"
       >
         <X className="h-4 w-4" aria-hidden="true" />

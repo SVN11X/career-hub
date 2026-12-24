@@ -3,6 +3,7 @@ import { Briefcase, Eye, GitCompareArrows, Layers, LogOut, Upload, User } from "
 import { useEffect, useState } from "react";
 import { api, SESSION_ENDED } from "./api/client";
 import { SESSION_KEY, signOut, useSession } from "./api/session";
+import { ConfirmDialog, type Confirmation } from "./components/ConfirmDialog";
 import { OfflineNotice } from "./components/OfflineNotice";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { needsLogin } from "./content/session";
@@ -91,9 +92,24 @@ function Workspace({ hosted }: { hosted: boolean }) {
   ];
   const phoneItems = [...navItems.slice(-1), ...navItems.slice(0, -1)];
 
+  const [unsaved, setUnsaved] = useState(false);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+
   const open = (id: Screen) => {
-    setScreen(id);
-    window.scrollTo(0, 0);
+    const go = () => {
+      setScreen(id);
+      window.scrollTo(0, 0);
+    };
+    if (!unsaved || id === screen) {
+      go();
+      return;
+    }
+    setConfirmation({
+      title: "¿Salir sin guardar?",
+      message: "La selección de esta vista de CV tiene cambios sin guardar.",
+      confirmLabel: "Salir sin guardar",
+      onConfirm: go,
+    });
   };
 
   return (
@@ -103,7 +119,7 @@ function Workspace({ hosted }: { hosted: boolean }) {
           <button
             type="button"
             onClick={() => open("editor")}
-            className="flex items-center gap-2 text-left"
+            className="flex min-h-9 items-center gap-2 text-left"
           >
             <span
               className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--accent)]"
@@ -168,7 +184,7 @@ function Workspace({ hosted }: { hosted: boolean }) {
       <main className="mx-auto max-w-5xl px-4 pb-28 pt-4 sm:px-8 sm:pb-20">
         <OfflineNotice />
         {screen === "editor" && <ProfileEditor />}
-        {screen === "views" && <ViewBuilder />}
+        {screen === "views" && <ViewBuilder onUnsavedChange={setUnsaved} />}
         {screen === "preview" && <PreviewPane />}
         {screen === "sync" && <SyncCenter />}
         {screen === "import" && <ImportCenter />}
@@ -209,6 +225,7 @@ function Workspace({ hosted }: { hosted: boolean }) {
           );
         })}
       </nav>
+      <ConfirmDialog request={confirmation} onClose={() => setConfirmation(null)} />
     </div>
   );
 }
