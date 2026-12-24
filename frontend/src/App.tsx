@@ -1,15 +1,16 @@
 import { useQuery } from "@tanstack/react-query";
-import { Eye, GitCompareArrows, Layers, Upload, User } from "lucide-react";
+import { Briefcase, Eye, GitCompareArrows, Layers, Upload, User } from "lucide-react";
 import { useState } from "react";
 import { api } from "./api/client";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { ImportCenter } from "./pages/ImportCenter";
+import { OpeningsBoard } from "./pages/OpeningsBoard";
 import { PreviewPane } from "./pages/PreviewPane";
 import { ProfileEditor } from "./pages/ProfileEditor";
 import { SyncCenter } from "./pages/SyncCenter";
 import { ViewBuilder } from "./pages/ViewBuilder";
 
-type Screen = "editor" | "views" | "preview" | "sync" | "import";
+type Screen = "editor" | "views" | "preview" | "sync" | "import" | "openings";
 
 export function App() {
   const [screen, setScreen] = useState<Screen>("editor");
@@ -28,6 +29,7 @@ export function App() {
     { id: "preview", label: "Vista Previa", icon: Eye },
     { id: "sync", label: "Sync", icon: GitCompareArrows, badge: hasChanges },
     { id: "import", label: "Importar", icon: Upload },
+    { id: "openings", label: "Ofertas", icon: Briefcase },
   ];
 
   return (
@@ -90,6 +92,7 @@ export function App() {
         {screen === "preview" && <PreviewPane />}
         {screen === "sync" && <SyncCenter />}
         {screen === "import" && <ImportCenter />}
+        {screen === "openings" && <OpeningsBoard />}
       </main>
     </div>
   );

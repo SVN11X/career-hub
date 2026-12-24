@@ -30,6 +30,8 @@ import type {
   ViewSelectionInput,
 } from "./types";
 
+import type { Opening, OpeningStatus } from "../content/openings";
+
 const API_BASE = (import.meta.env.VITE_API_BASE_URL ?? "").replace(/\/$/, "");
 
 export class ApiError extends Error {
@@ -261,6 +263,17 @@ export const api = {
   listSnapshots: () => request<SnapshotSummary[]>("/api/sync/snapshots"),
   getSnapshot: (id: string) =>
     request<SnapshotDetail>(`/api/sync/snapshots/${id}`),
+
+  // Openings collected by job-hunter
+  listOpenings: () =>
+    request<{ configured: boolean; last_hunt_at: string | null; openings: Opening[] }>(
+      "/api/openings",
+    ),
+  updateOpeningStatus: (id: string, status: OpeningStatus) =>
+    request<void>(`/api/openings/${id}/status`, {
+      method: "PUT",
+      body: JSON.stringify({ status }),
+    }),
 
   // LinkedIn data export import
   previewLinkedInImport: (files: ImportFile[]) =>

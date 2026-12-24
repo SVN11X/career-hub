@@ -128,6 +128,7 @@ make build-front   # tsc -b && vite build en frontend/
 | `ORCHESTRATOR_REPO` | Solo modo `github` | `owner/career-orchestrator` | Repositorio destino en formato `owner/repo`. |
 | `ORCHESTRATOR_BRANCH` | No | `main` | Rama destino donde se crea el commit atómico. |
 | `GITHUB_API_BASE` | No | `https://api.github.com` | Base URL de la API REST de GitHub. |
+| `JOB_HUNTER_DATABASE_URL` | Solo pantalla Ofertas | *(vacío)* | Dirección PostgreSQL de `job-hunter` (el mismo valor de su secreto `DATABASE_URL`). Contiene una contraseña: guárdala solo en `.env`. No la pongas en `DATABASE_URL`, que es la base de tu perfil. |
 | `VITE_API_BASE_URL` | No | `http://127.0.0.1:8000` | URL base consumida por el frontend (también soporta proxy `/api` en Vite). |
 
 ## Cómo generar un Fine-Grained PAT de GitHub con permisos mínimos

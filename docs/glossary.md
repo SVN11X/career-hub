@@ -12,3 +12,5 @@
 - **Publish Snapshot (`publish_snapshots`):** An immutable audit record storing the serialized JSON, its content SHA-256 hash (excluding `generated_at`), the generated `linkedin_sync.md`, the publish mode (`dry_run` or `github`), and any resulting GitHub commit SHA.
 - **Dry-Run:** Local-only export mode that writes `backend/exports/data/profile.json` and `backend/exports/outputs/linkedin_sync.md` and records a snapshot without calling the GitHub API.
 - **LinkedIn data export:** The zip of CSV files the account owner downloads from LinkedIn (Configuración, Privacidad de datos, Obtener una copia de tus datos). career-hub reads it in the Importar screen. It is not scraping.
+- **Opening (oferta):** A job advert collected and scored by the job-hunter repository and stored in its PostgreSQL database. career-hub shows it in the Ofertas screen and can change only its status.
+- **Freshness band:** How old an opening is, counted from the earliest date known, in four groups. priority is up to 7 days, normal up to 14, selective up to 30, and old is more than 30.

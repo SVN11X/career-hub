@@ -26,6 +26,10 @@ flowchart LR
 2. `backend/app/services/linkedin_import.py` reads only `Profile.csv`, `Positions.csv`, `Education.csv`, `Certifications.csv` and `Skills.csv`, ignores every other file, and compares them with the data in SQLite. The result lists new items, matched items with the fields that differ, and career-hub items missing from LinkedIn. The export drops every line break from text fields, so text comparisons ignore spacing and bullet marks. Education and certifications still match when career-hub adds text in parentheses to the name, such as an acronym or an exam code like "(DP-700)". A real export of the larger archive on 2026-12-21 confirmed the headers of all five files. Its `Education.csv` has no field of study or grade column, so imported education leaves them empty.
 3. The owner selects new items and `POST /api/import/linkedin/apply` creates only those records. A certification whose expiry date has passed is created as expired. It never updates or deletes an existing record. See `docs/decisions/0004-linkedin-export-import.md`.
 
+## Openings from job-hunter
+
+The Ofertas screen (`frontend/src/pages/OpeningsBoard.tsx`) shows the openings that job-hunter collects and scores. `GET /api/openings` in `backend/app/api/openings.py` reads them from the PostgreSQL database of job-hunter through `backend/app/services/job_hunter_db.py`, and `backend/app/services/openings.py` works out the real age and whether an opening is possibly closed. The daily picks, the search and the technology counts are in `frontend/src/content/openings.ts`. The status buttons call `PUT /api/openings/{id}/status`, the only write. Nothing from this screen enters the profile. See `docs/decisions/0010-openings-from-job-hunter.md`.
+
 ## Where to start reading
 
 - Backend entry point: `backend/app/main.py`
@@ -67,5 +71,5 @@ In the achievement drawer, "Sugerir redacción (modelo local)" sends the action 
 
 - Generating styled PDF or LaTeX CVs from the exported profile JSON (owned by `cv-generator`, triggered via `career-orchestrator`).
 - `cv-generator` compiles every view in `views` into a CV except the slugs listed under `excluded_views` in its [render settings](https://github.com/SVN11X/cv-generator/blob/main/config/render_settings.yml) (today `github`). A new view meant for another channel, such as a LinkedIn-only view, needs its slug added there.
-- Automated job scraping (owned by downstream `job-hunter` workflows consuming `skills_catalog` aliases).
+- Collecting and scoring openings (owned by downstream `job-hunter` workflows consuming `skills_catalog` aliases).
 - Matching a job description against the profile (owned by `cv-generator tailor`, see `docs/decisions/0008-job-description-matching-stays-in-cv-generator.md`).

@@ -13,6 +13,7 @@ from app.api import (
     education,
     experiences,
     imports,
+    openings,
     profile,
     projects,
     skills,
@@ -55,6 +56,7 @@ def create_app() -> FastAPI:
     app.include_router(views.router)
     app.include_router(sync.router)
     app.include_router(assist.router)
+    app.include_router(openings.router)
 
     @app.get("/api/health", tags=["health"])
     def healthcheck() -> dict[str, str]:
