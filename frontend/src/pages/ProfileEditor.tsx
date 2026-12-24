@@ -686,7 +686,8 @@ export function ProfileEditor() {
           <button
             type="button"
             onClick={() => toggleExpand(parentId)}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)]"
+            aria-expanded={isExpanded}
+            className="inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)]"
           >
             {isExpanded ? (
               <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
@@ -833,7 +834,7 @@ export function ProfileEditor() {
           <span>Perfil con </span>
           <button
             type="button"
-            aria-selected={activeTab === "experiences"}
+            aria-pressed={activeTab === "experiences"}
             onClick={() => setActiveTab("experiences")}
             className="vibe-chip"
           >
@@ -845,7 +846,7 @@ export function ProfileEditor() {
           <span>, </span>
           <button
             type="button"
-            aria-selected={activeTab === "projects"}
+            aria-pressed={activeTab === "projects"}
             onClick={() => setActiveTab("projects")}
             className="vibe-chip"
           >
@@ -857,7 +858,7 @@ export function ProfileEditor() {
           <span>, </span>
           <button
             type="button"
-            aria-selected={activeTab === "certifications"}
+            aria-pressed={activeTab === "certifications"}
             onClick={() => setActiveTab("certifications")}
             className="vibe-chip"
           >
@@ -869,7 +870,7 @@ export function ProfileEditor() {
           <span> y </span>
           <button
             type="button"
-            aria-selected={activeTab === "skills"}
+            aria-pressed={activeTab === "skills"}
             onClick={() => setActiveTab("skills")}
             className="vibe-chip"
           >

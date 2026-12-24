@@ -273,7 +273,7 @@ export function ImportCenter() {
       <Toast message={toast} onDismiss={() => setToast(null)} />
 
       <section className="std-card space-y-4 p-6">
-        <h1 className="inline-flex items-center gap-2.5 text-[var(--text-xl)] font-bold text-[var(--ink)]">
+        <h1 className="inline-flex items-center gap-2.5 text-[length:var(--text-xl)] font-bold text-[var(--ink)]">
           <Upload className="h-6 w-6 text-[var(--accent)]" aria-hidden="true" />
           Importar desde LinkedIn
         </h1>

@@ -1,4 +1,5 @@
 import { useId, useRef } from "react";
+import { createPortal } from "react-dom";
 import { useDialog } from "./useDialog";
 
 export interface Confirmation {
@@ -20,7 +21,8 @@ export function ConfirmDialog({ request, onClose }: ConfirmDialogProps) {
 
   if (!request) return null;
 
-  return (
+  // In the body, so the spacing of the page does not move it.
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
       <div
         ref={panelRef}
@@ -57,6 +59,7 @@ export function ConfirmDialog({ request, onClose }: ConfirmDialogProps) {
           </button>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

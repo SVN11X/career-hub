@@ -35,6 +35,7 @@ import type {
 import { Badge } from "../components/Badge";
 import { Drawer } from "../components/Drawer";
 import { getLinkIcon, getSkillCategoryIcon } from "../components/icons";
+import { LoadError } from "../components/LoadError";
 import { hideFreeCertifications } from "../content/certification-cost";
 import { profileLinkLabel } from "../content/profile-links";
 
@@ -161,12 +162,11 @@ export function PreviewPane() {
 
   if (previewQuery.isError || !data || !contract) {
     return (
-      <div
-        role="alert"
-        className="rounded-[var(--radius-m)] border border-[var(--bad)] bg-[var(--bad-bg)] p-6 text-sm text-[var(--bad)]"
-      >
-        No se pudo cargar la vista previa del contrato.
-      </div>
+      <LoadError
+        message="No se pudo cargar la vista previa del contrato."
+        retrying={previewQuery.isFetching}
+        onRetry={() => void previewQuery.refetch()}
+      />
     );
   }
 
@@ -285,7 +285,7 @@ export function PreviewPane() {
       {tab === "document" ? (
         <article className="std-card mx-auto max-w-3xl space-y-7 p-7 sm:p-10">
           <header className="space-y-2 border-b border-[var(--line)] pb-6">
-            <h1 className="text-[var(--text-xl)] font-bold text-[var(--ink)]">
+            <h1 className="text-[length:var(--text-xl)] font-bold text-[var(--ink)]">
               {contract.identity.full_name || "Nombre sin definir"}
             </h1>
             <p className="text-sm font-medium leading-relaxed text-[var(--muted)]">
@@ -318,7 +318,7 @@ export function PreviewPane() {
                     href={url}
                     target="_blank"
                     rel="noreferrer"
-                    className="inline-flex items-center gap-1 font-medium text-[var(--accent)] hover:underline"
+                    className="inline-flex min-h-6 items-center gap-1 font-medium text-[var(--accent)] hover:underline"
                   >
                     <LinkIcon className="h-3.5 w-3.5" aria-hidden="true" />
                     {profileLinkLabel(k)}
@@ -521,7 +521,7 @@ export function PreviewPane() {
                 )}
                 <div>
                   <p className="font-medium">{w.message}</p>
-                  <p className="mt-0.5 font-mono opacity-75">
+                  <p className="mt-0.5 font-mono">
                     {w.section} · {w.code}
                   </p>
                 </div>

@@ -578,7 +578,7 @@ export function ViewBuilder({ onUnsavedChange }: ViewBuilderProps) {
               })}
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
                 <Filter
                   className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[var(--muted)]"

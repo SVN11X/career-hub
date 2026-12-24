@@ -119,7 +119,7 @@ function Workspace({ hosted }: { hosted: boolean }) {
           <button
             type="button"
             onClick={() => open("editor")}
-            className="flex items-center gap-2 text-left"
+            className="flex min-h-9 items-center gap-2 text-left"
           >
             <span
               className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--accent)]"

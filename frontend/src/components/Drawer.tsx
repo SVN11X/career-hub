@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ConfirmDialog, type Confirmation } from "./ConfirmDialog";
 import { useDialog } from "./useDialog";
 import { useLeaveWarning } from "./useLeaveWarning";
@@ -52,7 +53,8 @@ export function Drawer({
 
   if (!open) return null;
 
-  return (
+  // In the body, so the spacing of the page does not move it.
+  return createPortal(
     <>
       <div
         className="fixed inset-0 z-50 flex justify-end bg-black/45"
@@ -91,6 +93,7 @@ export function Drawer({
         </div>
       </div>
       <ConfirmDialog request={confirmation} onClose={() => setConfirmation(null)} />
-    </>
+    </>,
+    document.body,
   );
 }

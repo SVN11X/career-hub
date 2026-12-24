@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
 import { useRef, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useDialog } from "./useDialog";
 
 interface ModalProps {
@@ -16,7 +17,8 @@ export function Modal({ open, title, onClose, children, wide = false }: ModalPro
 
   if (!open) return null;
 
-  return (
+  // In the body, so the spacing of the page does not move it.
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
       role="dialog"
@@ -43,6 +45,7 @@ export function Modal({ open, title, onClose, children, wide = false }: ModalPro
         </div>
         <div className="overflow-y-auto p-5">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
