@@ -4,7 +4,7 @@
 
 ## Vision
 
-Provide a single local-first workspace that stores all career history, achievements, skills, and role-specific CV views in SQLite and compiles them into a deterministic JSON contract (`ProfileContractV1`) and actionable LinkedIn diff blocks.
+Provide a single private workspace, used from the computer and the phone, that stores all career history, achievements, skills, and role-specific CV views in one database and compiles them into a deterministic JSON contract (`ProfileContractV1`) and actionable LinkedIn diff blocks.
 
 ## Users
 
@@ -13,7 +13,7 @@ Provide a single local-first workspace that stores all career history, achieveme
 
 ## Objectives
 
-1. Maintain one relational Single Source of Truth in local SQLite (`backend/data/career.db`) with stable string IDs and full referential cascade cleanup.
+1. Maintain one relational Single Source of Truth, in PostgreSQL shared by every device or in local SQLite (`backend/data/career.db`), with stable string IDs and full referential cascade cleanup.
 2. Curate multiple role-targeted CV views (`default`, `it-ot-ai`, etc.) with custom headline/summary overrides and explicit item visibility and ordering.
 3. Export a strict, versioned, deterministic JSON contract (`schema_version = "1.0.0"`) with reproducible SHA-256 hashing that ignores `generated_at`.
 4. Detect real content changes against the latest `publish_snapshots` record and generate copy-ready `linkedin_sync.md` blocks only for modified sections.
@@ -35,7 +35,7 @@ Provide a single local-first workspace that stores all career history, achieveme
 
 1. Data integrity and determinism (no silent data loss, no noisy Git diffs).
 2. Clarity and usability (low cognitive load, WCAG 2.2 AA contrast, keyboard navigation, light and dark themes).
-3. Local-first reliability (full offline workflow via Dry-Run when GitHub credentials are absent).
+3. Privacy and availability (only the owner gets in, the phone shows the last data without signal, and Dry-Run works on the computer without GitHub credentials).
 
 ## Constraints
 

@@ -10,9 +10,9 @@ Instructions for any AI agent working in this repository. People read it too.
 - Part `frontend/` follows the web profile. Read `frontend/AGENTS.md` before working there.
 
 ## Goal
-- Vision: Provide a single local-first workspace that stores all career history, achievements, skills, and role-specific CV views in SQLite and compiles them into a deterministic JSON contract (`ProfileContractV1`) and actionable LinkedIn diff blocks.
+- Vision: Provide a single private workspace, used from the computer and the phone, that stores all career history, achievements, skills, and role-specific CV views in one database and compiles them into a deterministic JSON contract (`ProfileContractV1`) and actionable LinkedIn diff blocks.
 - Non-goals: Multi-tenant authentication or public user accounts. Automated scraping of LinkedIn or bypassing platform login flows. PDF rendering inside `career-hub` (handled downstream by `cv-generator`, triggered via `career-orchestrator`).
-- Priorities: Data integrity and determinism (no silent data loss, no noisy Git diffs). Clarity and usability (low cognitive load, WCAG 2.2 AA contrast, keyboard navigation, light and dark themes). Local-first reliability (full offline workflow via Dry-Run when GitHub credentials are absent).
+- Priorities: Data integrity and determinism (no silent data loss, no noisy Git diffs). Clarity and usability (low cognitive load, WCAG 2.2 AA contrast, keyboard navigation, light and dark themes). Privacy and availability (only the owner gets in, the phone shows the last data without signal, and Dry-Run works on the computer without GitHub credentials).
 - Full text: docs/goals.md. Read it before planning.
 
 ## How to work

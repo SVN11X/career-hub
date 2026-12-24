@@ -1,0 +1,13 @@
+# Only what the image needs. Data, .env and exports stay out.
+/*
+!/backend
+/backend/*
+!/backend/app
+!/backend/pyproject.toml
+!/backend/uv.lock
+!/frontend
+/frontend/node_modules
+/frontend/dist
+**/__pycache__
+**/*.tsbuildinfo
+**/.env*

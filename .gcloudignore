@@ -1,0 +1,4 @@
+# What gcloud run deploy uploads. Data, .env and exports stay on this computer.
+#!include:.dockerignore
+!Dockerfile
+!.dockerignore
