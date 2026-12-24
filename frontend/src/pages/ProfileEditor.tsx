@@ -1,23 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  AlertCircle,
   ArrowDown,
   ArrowUp,
-  Award,
-  Briefcase,
-  Building2,
-  Calendar,
+  Ellipsis,
   CheckCircle2,
-  ChevronDown,
-  ChevronRight,
-  Clock,
   ExternalLink,
   FileText,
-  FolderGit2,
-  GraduationCap,
-  Hash,
-  Landmark,
-  Layers,
   Link2,
   Mail,
   MapPin,
@@ -25,15 +13,13 @@ import {
   Phone,
   Plus,
   Save,
-  ShieldCheck,
   Sparkles,
-  Target,
   Trash2,
   TrendingUp,
   Trophy,
   User,
 } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type {
   Achievement,
@@ -45,6 +31,7 @@ import type {
   Project,
   ProjectStatus,
   Skill,
+  SkillBrief,
   SkillCategory,
 } from "../api/types";
 import { Badge } from "../components/Badge";
@@ -76,15 +63,9 @@ import {
   type ProfileLinkField,
 } from "../content/profile-links";
 import { AchievementWordingSuggest } from "../components/AchievementWordingSuggest";
+import { SKILL_CATEGORIES, skillCategoryLabel } from "../content/skill-categories";
+import { PROFILE_SECTIONS, type ProfileSection, routeHash } from "../content/routes";
 import { CERT_COST_OPTIONS, certificationCostLabel } from "../content/certification-cost";
-
-type EditorTab =
-  | "bio"
-  | "experiences"
-  | "projects"
-  | "education"
-  | "certifications"
-  | "skills";
 
 type DrawerMode =
   | null
@@ -95,16 +76,6 @@ type DrawerMode =
   | { kind: "education"; item?: Education }
   | { kind: "certification"; item?: Certification }
   | { kind: "skill"; item?: Skill };
-
-const SKILL_CATEGORIES: { value: SkillCategory; label: string }[] = [
-  { value: "language", label: "Lenguaje" },
-  { value: "framework", label: "Framework" },
-  { value: "data", label: "Datos" },
-  { value: "ai", label: "IA" },
-  { value: "cloud", label: "Cloud" },
-  { value: "tool", label: "Herramienta" },
-  { value: "soft", label: "Soft" },
-];
 
 const PROJECT_STATUSES: { value: ProjectStatus; label: string }[] = [
   { value: "active", label: "Activo" },
@@ -149,13 +120,61 @@ function ProficiencyDots({ level }: { level: number }) {
   );
 }
 
-export function ProfileEditor() {
+interface ItemHeaderProps {
+  title: string;
+  subtitle: string;
+  dates?: string;
+  badges?: ReactNode;
+  onEdit: () => void;
+}
+
+function ItemHeader({ title, subtitle, dates, badges, onEdit }: ItemHeaderProps) {
+  return (
+    <div className="flex items-start justify-between gap-3">
+      <div className="min-w-0 space-y-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <h3 className="break-words text-lg font-semibold leading-snug">{title}</h3>
+          {badges}
+        </div>
+        <p className="break-words text-sm text-[var(--muted)]">{subtitle}</p>
+        {dates && <p className="font-mono text-xs text-[var(--muted)]">{dates}</p>}
+      </div>
+      <button
+        type="button"
+        onClick={onEdit}
+        aria-label={`Editar ${title}`}
+        className="std-btn-secondary !min-h-[var(--target-min)] shrink-0"
+      >
+        <Pencil className="h-3 w-3" aria-hidden="true" />
+        Editar
+      </button>
+    </div>
+  );
+}
+
+function SkillPills({ skills }: { skills: SkillBrief[] }) {
+  return (
+    <div className="flex flex-wrap gap-1.5">
+      {skills.map((s) => {
+        const CatIcon = getSkillCategoryIcon(s.category);
+        return (
+          <Badge key={s.id}>
+            <CatIcon className="h-3 w-3 opacity-75" aria-hidden="true" />
+            {s.name}
+          </Badge>
+        );
+      })}
+    </div>
+  );
+}
+
+export function ProfileEditor({ section }: { section: ProfileSection }) {
   const queryClient = useQueryClient();
-  const [activeTab, setActiveTab] = useState<EditorTab>("bio");
   const [drawer, setDrawer] = useState<DrawerMode>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
-  const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const tabsRef = useRef<HTMLElement>(null);
   const [skillFilterCat, setSkillFilterCat] = useState<string>("all");
 
   const profileQuery = useQuery({ queryKey: ["profile"], queryFn: api.getProfile });
@@ -602,9 +621,6 @@ export function ProfileEditor() {
       onConfirm,
     });
 
-  const toggleExpand = (id: string) =>
-    setExpandedIds((prev) => ({ ...prev, [id]: !(prev[id] ?? true) }));
-
   const totalAchievements =
     experiences.reduce((sum, e) => sum + e.achievements.length, 0) +
     projects.reduce((sum, p) => sum + p.achievements.length, 0);
@@ -612,17 +628,24 @@ export function ProfileEditor() {
   const currentExperience = pickCurrentExperience(experiences);
   const achDateValid = isValidAchievementDate(achDate);
 
-  const handlePrimaryAction = () => {
-    if (activeTab === "bio") openBioDrawer();
-    else if (activeTab === "experiences") openExpDrawer();
-    else if (activeTab === "projects") openProjDrawer();
-    else if (activeTab === "education") openEduDrawer();
-    else if (activeTab === "certifications") openCertDrawer();
-    else if (activeTab === "skills") openSkillDrawer();
+  const primaryActions: Record<ProfileSection, { label: string; run: () => void }> = {
+    bio: { label: "Editar datos", run: openBioDrawer },
+    experiences: { label: "Agregar cargo", run: () => openExpDrawer() },
+    projects: { label: "Agregar proyecto", run: () => openProjDrawer() },
+    education: { label: "Agregar educación", run: () => openEduDrawer() },
+    certifications: { label: "Agregar certificación", run: () => openCertDrawer() },
+    skills: { label: "Agregar skill", run: () => openSkillDrawer() },
   };
+  const primaryAction = primaryActions[section];
 
-  const primaryActionLabel =
-    activeTab === "bio" ? "Editar bio" : activeTab === "skills" ? "Nueva skill" : "Agregar";
+  const counts: Record<ProfileSection, number | null> = {
+    bio: null,
+    experiences: experiences.length,
+    projects: projects.length,
+    education: education.length,
+    certifications: certifications.length,
+    skills: skillsCatalog.length,
+  };
 
   const filteredSkills =
     skillFilterCat === "all"
@@ -678,122 +701,114 @@ export function ProfileEditor() {
     parentType: "experience" | "project",
     parentId: string,
     list: Achievement[],
-  ) => {
-    const isExpanded = expandedIds[parentId] ?? true;
-    return (
-      <div className="space-y-2.5">
-        <div className="flex items-center justify-between gap-2">
-          <button
-            type="button"
-            onClick={() => toggleExpand(parentId)}
-            aria-expanded={isExpanded}
-            className="inline-flex min-h-8 items-center gap-1 text-xs font-semibold text-[var(--muted)] hover:text-[var(--ink)]"
-          >
-            {isExpanded ? (
-              <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-            ) : (
-              <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+  ) => (
+    <div className="space-y-2">
+      {list.length === 0 && <p className="text-sm text-[var(--muted)]">Sin logros aún.</p>}
+      {list.map((ach, idx) => {
+        const menuOpen = menuId === ach.id;
+        return (
+          <div key={ach.id} className="std-card-subtle space-y-2 px-4 pb-1 pt-3">
+            <p className="break-words text-sm leading-relaxed">{ach.action_text}</p>
+            {(ach.metric_value || ach.achieved_on) && (
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                {ach.metric_value && (
+                  <span className="inline-flex items-center gap-1 font-semibold">
+                    <TrendingUp className="h-3 w-3 text-[var(--accent)]" aria-hidden="true" />
+                    {ach.metric_value}
+                  </span>
+                )}
+                {ach.achieved_on && (
+                  <span className="font-mono text-[var(--muted)]">{ach.achieved_on}</span>
+                )}
+              </p>
             )}
-            {list.length} logros
-          </button>
-          <button
-            type="button"
-            onClick={() => openAchDrawer(parentType, parentId)}
-            className="std-btn-secondary !min-h-[2rem] !px-2.5"
-          >
-            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-            Logro
-          </button>
-        </div>
-
-        {isExpanded && (
-          <div className="space-y-2">
-            {list.length === 0 ? (
-              <p className="text-xs text-[var(--muted)]">Sin logros aún.</p>
-            ) : (
-              list.map((ach, idx) => (
-                <div
-                  key={ach.id}
-                  className="std-card-subtle flex items-start justify-between gap-3 px-4 py-3"
-                >
-                  <div className="min-w-0 flex-1 space-y-1.5">
-                    <p className="text-sm leading-relaxed text-[var(--ink)]">
-                      {ach.action_text}
-                      {ach.metric_value && (
-                        <span className="ml-2 inline-flex items-center gap-1 rounded-[var(--radius-full)] bg-[var(--sand)] px-2.5 py-0.5 text-xs font-semibold text-[var(--ink)]">
-                          <TrendingUp className="h-3 w-3 text-[var(--accent)]" aria-hidden="true" />
-                          {ach.metric_value}
-                        </span>
-                      )}
-                    </p>
-                    {ach.achieved_on && (
-                      <p className="font-mono text-[11px] text-[var(--muted)]">{ach.achieved_on}</p>
-                    )}
-                    {ach.skills.length > 0 && (
-                      <div className="flex flex-wrap gap-1">
-                        {ach.skills.map((s) => {
-                          const CatIcon = getSkillCategoryIcon(s.category);
-                          return (
-                            <span
-                              key={s.id}
-                              className="inline-flex items-center gap-1 rounded-[var(--radius-full)] border border-[var(--line)] bg-[var(--surface)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]"
-                            >
-                              <CatIcon className="h-3 w-3 opacity-75" aria-hidden="true" />
-                              {s.name}
-                            </span>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 items-center">
-                    <button
-                      type="button"
-                      disabled={idx === 0 || reorderAchMutation.isPending}
-                      onClick={() => moveAchievement(parentType, parentId, list, idx, -1)}
-                      aria-label="Subir logro"
-                      className="std-btn-icon"
-                    >
-                      <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      disabled={idx === list.length - 1 || reorderAchMutation.isPending}
-                      onClick={() => moveAchievement(parentType, parentId, list, idx, 1)}
-                      aria-label="Bajar logro"
-                      className="std-btn-icon"
-                    >
-                      <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => openAchDrawer(parentType, parentId, ach)}
-                      aria-label="Editar logro"
-                      className="std-btn-icon"
-                    >
-                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        confirmDelete("este logro", `Se borrará "${ach.action_text}".`, () =>
-                          deleteAchMutation.mutate({ parentType, parentId, achId: ach.id }),
-                        )
-                      }
-                      aria-label="Eliminar logro"
-                      className="std-btn-icon hover:!bg-[var(--bad-bg)] hover:!text-[var(--bad)]"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
+            {ach.skills.length > 0 && <SkillPills skills={ach.skills} />}
+            <div className="-mr-2 flex flex-wrap items-center justify-end">
+              {menuOpen && (
+                <>
+                  <button
+                    type="button"
+                    disabled={idx === 0 || reorderAchMutation.isPending}
+                    onClick={() => moveAchievement(parentType, parentId, list, idx, -1)}
+                    className="std-btn-quiet"
+                  >
+                    <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
+                    Subir
+                  </button>
+                  <button
+                    type="button"
+                    disabled={idx === list.length - 1 || reorderAchMutation.isPending}
+                    onClick={() => moveAchievement(parentType, parentId, list, idx, 1)}
+                    className="std-btn-quiet"
+                  >
+                    <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    Bajar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      confirmDelete("este logro", `Se borrará "${ach.action_text}".`, () =>
+                        deleteAchMutation.mutate({ parentType, parentId, achId: ach.id }),
+                      )
+                    }
+                    className="std-btn-quiet !text-[var(--bad)]"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                    Eliminar
+                  </button>
+                </>
+              )}
+              <button
+                type="button"
+                onClick={() => openAchDrawer(parentType, parentId, ach)}
+                className="std-btn-quiet"
+              >
+                <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+                Editar
+              </button>
+              <button
+                type="button"
+                aria-expanded={menuOpen}
+                aria-label="Más acciones del logro"
+                onClick={() => setMenuId(menuOpen ? null : ach.id)}
+                className="std-btn-quiet min-w-[var(--target-min)]"
+              >
+                <Ellipsis className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
           </div>
-        )}
-      </div>
-    );
-  };
+        );
+      })}
+      <button
+        type="button"
+        onClick={() => openAchDrawer(parentType, parentId)}
+        className="std-btn-quiet"
+      >
+        <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+        Agregar logro
+      </button>
+    </div>
+  );
+
+  // Another section, by a link or the Back button, leaves the open form behind.
+  useEffect(() => {
+    setDrawer(null);
+    setMenuId(null);
+  }, [section]);
+
+  const loaded = [
+    profileQuery,
+    experiencesQuery,
+    projectsQuery,
+    educationQuery,
+    certificationsQuery,
+    skillsQuery,
+  ].every((q) => q.data);
+  useEffect(() => {
+    tabsRef.current
+      ?.querySelector("[aria-current]")
+      ?.scrollIntoView({ block: "nearest", inline: "center" });
+  }, [section, loaded]);
 
   const loads = [
     profileQuery,
@@ -821,124 +836,88 @@ export function ProfileEditor() {
   }
 
   return (
-    <div className="space-y-12">
+    <div className="mx-auto max-w-4xl space-y-6">
       <Toast message={toast} onDismiss={() => setToast(null)} />
 
-      {/* Authentic vibemedia.pl Interactive Chip Hero */}
-      <section className="flex flex-col items-center py-6 text-center sm:py-10">
-        <p className="mb-5 font-mono text-xs uppercase tracking-[0.2em] text-[var(--muted)]">
-          {profile?.full_name || "career-hub"} · SSOT
-        </p>
-
-        <h1 className="vibe-hero-line max-w-4xl">
-          <span>Perfil con </span>
-          <button
-            type="button"
-            aria-pressed={activeTab === "experiences"}
-            onClick={() => setActiveTab("experiences")}
-            className="vibe-chip"
-          >
-            <span className="vibe-stamp" style={{ backgroundColor: "var(--stamp-mint)" }}>
-              <Briefcase className="h-[0.58em] w-[0.58em]" aria-hidden="true" />
-            </span>
-            <span>{experiences.length} cargos</span>
-          </button>
-          <span>, </span>
-          <button
-            type="button"
-            aria-pressed={activeTab === "projects"}
-            onClick={() => setActiveTab("projects")}
-            className="vibe-chip"
-          >
-            <span className="vibe-stamp" style={{ backgroundColor: "var(--stamp-orange)" }}>
-              <FolderGit2 className="h-[0.58em] w-[0.58em]" aria-hidden="true" />
-            </span>
-            <span>{projects.length} proyectos</span>
-          </button>
-          <span>, </span>
-          <button
-            type="button"
-            aria-pressed={activeTab === "certifications"}
-            onClick={() => setActiveTab("certifications")}
-            className="vibe-chip"
-          >
-            <span className="vibe-stamp" style={{ backgroundColor: "var(--stamp-violet)" }}>
-              <Award className="h-[0.58em] w-[0.58em]" aria-hidden="true" />
-            </span>
-            <span>{certifications.length} credenciales</span>
-          </button>
-          <span> y </span>
-          <button
-            type="button"
-            aria-pressed={activeTab === "skills"}
-            onClick={() => setActiveTab("skills")}
-            className="vibe-chip"
-          >
-            <span className="vibe-stamp" style={{ backgroundColor: "var(--stamp-amber)" }}>
-              <Sparkles className="h-[0.58em] w-[0.58em]" aria-hidden="true" />
-            </span>
-            <span>{skillsCatalog.length} skills</span>
-          </button>
-          <span>.</span>
+      <header className="space-y-1">
+        <h1 className="break-words text-[length:var(--text-xl)] font-bold leading-tight">
+          {profile?.full_name || "Tu perfil"}
         </h1>
-
-        <p className="mt-6 max-w-2xl text-sm text-[var(--muted)]">
-          {experiences[0]
-            ? `${experiences[0].role_title} @ ${experiences[0].company} · ${totalAchievements} logros medibles.`
-            : "Tu base única para CVs y LinkedIn."}{" "}
-          {profile?.email && (
-            <span className="text-[var(--ink)] underline decoration-[var(--line)] underline-offset-4">
-              {profile.email}
-            </span>
-          )}
+        <p className="text-sm text-[var(--muted)]">
+          {experiences.length === 1 ? "1 cargo" : `${experiences.length} cargos`} y{" "}
+          {totalAchievements === 1 ? "1 logro" : `${totalAchievements} logros`}
         </p>
+      </header>
 
-        {/* Secondary section pills + primary action */}
-        <div className="mt-7 flex flex-wrap items-center justify-center gap-2">
-          <button
-            type="button"
-            aria-pressed={activeTab === "bio"}
-            onClick={() => setActiveTab("bio")}
-            className={
-              activeTab === "bio"
-                ? "std-btn-primary !min-h-[2.35rem] !text-xs"
-                : "std-btn-secondary !min-h-[2.35rem]"
-            }
-          >
-            <User className="h-3.5 w-3.5" aria-hidden="true" />
-            Bio & Enlaces
-          </button>
-          <button
-            type="button"
-            aria-pressed={activeTab === "education"}
-            onClick={() => setActiveTab("education")}
-            className={
-              activeTab === "education"
-                ? "std-btn-primary !min-h-[2.35rem] !text-xs"
-                : "std-btn-secondary !min-h-[2.35rem]"
-            }
-          >
-            <GraduationCap className="h-3.5 w-3.5" aria-hidden="true" />
-            Educación ({education.length})
-          </button>
-          <button
-            type="button"
-            onClick={handlePrimaryAction}
-            className="std-btn-accent !min-h-[2.35rem] !text-xs"
-          >
-            {activeTab === "bio" ? (
-              <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
+      <nav
+        ref={tabsRef}
+        aria-label="Secciones del perfil"
+        className="-mx-4 flex gap-1 overflow-x-auto px-4 py-1 sm:mx-0 sm:flex-wrap sm:px-0"
+      >
+        {PROFILE_SECTIONS.map(({ id, label }) => {
+          const active = section === id;
+          return (
+            <a
+              key={id}
+              href={routeHash({ screen: "editor", section: id })}
+              aria-current={active ? "page" : undefined}
+              className={`inline-flex min-h-[var(--target-min)] shrink-0 items-center gap-1.5 rounded-[var(--radius-full)] px-4 text-sm font-semibold transition-colors ${
+                active
+                  ? "bg-[var(--cta-bg)] text-[var(--cta-ink)]"
+                  : "text-[var(--muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
+              }`}
+            >
+              {label}
+              {counts[id] !== null && <span className="tabular-nums">{counts[id]}</span>}
+            </a>
+          );
+        })}
+      </nav>
+
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="text-[length:var(--text-l)] font-bold">
+          {PROFILE_SECTIONS.find((s) => s.id === section)?.label}
+        </h2>
+        <div className="flex flex-wrap items-center gap-2">
+          {section === "experiences" && (
+            <button
+              type="button"
+              disabled={!currentExperience}
+              aria-describedby={currentExperience ? undefined : "pe-log-achievement-hint"}
+              onClick={() =>
+                currentExperience &&
+                openAchDrawer("experience", currentExperience.id, undefined, currentMonth())
+              }
+              className="std-btn-secondary !min-h-[var(--target-min)]"
+            >
+              <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
+              Registrar logro
+            </button>
+          )}
+          <button type="button" onClick={primaryAction.run} className="std-btn-primary">
+            {section === "bio" ? (
+              <Pencil className="h-4 w-4" aria-hidden="true" />
             ) : (
-              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              <Plus className="h-4 w-4" aria-hidden="true" />
             )}
-            {primaryActionLabel}
+            {primaryAction.label}
           </button>
         </div>
-      </section>
+        {section === "experiences" && !currentExperience && (
+          <p id="pe-log-achievement-hint" className="w-full text-xs text-[var(--muted)]">
+            {LOG_ACHIEVEMENT_DISABLED_HINT}
+          </p>
+        )}
+      </div>
 
-      {/* BIO TAB: Signature 2-column dl.vibe-details Swiss layout with icons */}
-      {activeTab === "bio" && (
-        <section className="mx-auto max-w-3xl border-t border-[var(--line)] pt-10">
+      {counts[section] === 0 && (
+        <p className="std-card p-6 text-sm text-[var(--muted)]">
+          Aún no hay nada en esta sección. Usa el botón {primaryAction.label} para empezar.
+        </p>
+      )}
+
+      {section === "bio" && (
+        <section className="border-t border-[var(--line)] pt-6">
           <dl className="vibe-details">
             <dt className="inline-flex items-center gap-1.5 sm:justify-end">
               <User className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
@@ -1004,329 +983,134 @@ export function ProfileEditor() {
         </section>
       )}
 
-      {/* EXPERIENCES TAB: Signature 2-column dl.vibe-details rhythm */}
-      {activeTab === "experiences" && (
-        <div className="mx-auto max-w-3xl divide-y divide-[var(--line)] border-t border-[var(--line)]">
-          <div className="flex flex-wrap items-center justify-end gap-3 py-3">
-            {!currentExperience && (
-              <p id="pe-log-achievement-hint" className="text-xs text-[var(--muted)]">
-                {LOG_ACHIEVEMENT_DISABLED_HINT}
-              </p>
-            )}
-            <button
-              type="button"
-              disabled={!currentExperience}
-              aria-describedby={currentExperience ? undefined : "pe-log-achievement-hint"}
-              onClick={() =>
-                currentExperience &&
-                openAchDrawer("experience", currentExperience.id, undefined, currentMonth())
-              }
-              className="std-btn-secondary !min-h-[2rem]"
-            >
-              <Trophy className="h-3.5 w-3.5" aria-hidden="true" />
-              Registrar logro
-            </button>
-          </div>
-          {experiences.length === 0 ? (
-            <div className="py-12 text-center">
-              <p className="text-sm text-[var(--muted)]">Aún no tienes experiencias cargadas.</p>
-              <button
-                type="button"
-                onClick={() => openExpDrawer()}
-                className="std-btn-primary mt-4"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Agregar primera experiencia
-              </button>
-            </div>
-          ) : (
-            experiences.map((exp) => (
-              <article key={exp.id} className="py-9">
-                <dl className="vibe-details">
-                  <dt className="inline-flex items-center gap-1.5 font-mono sm:justify-end">
-                    <Calendar className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
-                    <span>
-                      {exp.start_date} – {exp.is_current ? "Hoy" : exp.end_date ?? ""}
-                    </span>
-                  </dt>
-                  <dd className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-lg font-semibold text-[var(--ink)]">
-                        {exp.role_title}
-                      </span>
-                      <span className="inline-flex items-center gap-1 text-sm text-[var(--muted)]">
-                        <Building2 className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
-                        {exp.company}
-                      </span>
-                      {exp.is_current && (
-                        <Badge tone="success">
-                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                          Actual
-                        </Badge>
-                      )}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openExpDrawer(exp)}
-                      className="std-btn-secondary !min-h-[2rem]"
-                    >
-                      <Pencil className="h-3 w-3" aria-hidden="true" />
-                      Editar
-                    </button>
-                  </dd>
-
-                  {exp.short_context && (
-                    <>
-                      <dt className="inline-flex items-center gap-1.5 sm:justify-end">
-                        <Target className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
-                        Enfoque
-                      </dt>
-                      <dd className="text-sm text-[var(--muted)]">{exp.short_context}</dd>
-                    </>
-                  )}
-
-                  <dt className="inline-flex items-center gap-1.5 sm:justify-end">
-                    <TrendingUp className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
-                    Impacto
-                  </dt>
-                  <dd>{renderAchievementRows("experience", exp.id, exp.achievements)}</dd>
-                </dl>
-              </article>
-            ))
-          )}
+      {section === "experiences" && experiences.length > 0 && (
+        <div className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
+          {experiences.map((exp) => (
+            <article key={exp.id} className="space-y-4 py-6">
+              <ItemHeader
+                title={exp.role_title}
+                subtitle={exp.company}
+                dates={`${exp.start_date} a ${exp.is_current ? "hoy" : exp.end_date ?? "sin fecha"}`}
+                badges={
+                  exp.is_current && (
+                    <Badge tone="success">
+                      <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                      Actual
+                    </Badge>
+                  )
+                }
+                onEdit={() => openExpDrawer(exp)}
+              />
+              {exp.short_context && (
+                <p className="max-w-prose break-words text-sm text-[var(--muted)]">
+                  {exp.short_context}
+                </p>
+              )}
+              {renderAchievementRows("experience", exp.id, exp.achievements)}
+            </article>
+          ))}
         </div>
       )}
 
-      {/* PROJECTS TAB */}
-      {activeTab === "projects" && (
-        <div className="mx-auto max-w-3xl divide-y divide-[var(--line)] border-t border-[var(--line)]">
-          {projects.length === 0 ? (
-            <div className="vibe-tile-sand my-6 flex flex-col items-center p-10 text-center">
-              <FolderGit2 className="mb-3 h-7 w-7 text-[var(--muted)]" aria-hidden="true" />
-              <p className="text-sm text-[var(--ink)]">
-                Sin proyectos aún. Agrega tus repositorios de <span className="font-mono">github.com/SVN11X</span>.
-              </p>
-              <button
-                type="button"
-                onClick={() => openProjDrawer()}
-                className="std-btn-primary mt-4"
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" />
-                Agregar proyecto
-              </button>
-            </div>
-          ) : (
-            projects.map((proj) => (
-              <article key={proj.id} className="py-9">
-                <dl className="vibe-details">
-                  <dt className="inline-flex items-center gap-1.5 sm:justify-end">
-                    <FolderGit2 className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
-                    {proj.status}
-                  </dt>
-                  <dd className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-lg font-semibold text-[var(--ink)]">{proj.name}</span>
-                      {proj.is_featured_github && <Badge tone="info">GitHub</Badge>}
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => openProjDrawer(proj)}
-                      className="std-btn-secondary !min-h-[2rem]"
-                    >
-                      <Pencil className="h-3 w-3" aria-hidden="true" />
-                      Editar
-                    </button>
-                  </dd>
-
-                  {proj.tagline && (
-                    <>
-                      <dt className="inline-flex items-center gap-1.5 sm:justify-end">
-                        <FileText className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
-                        Resumen
-                      </dt>
-                      <dd className="text-sm text-[var(--muted)]">{proj.tagline}</dd>
-                    </>
-                  )}
-
-                  {proj.skills.length > 0 && (
-                    <>
-                      <dt className="inline-flex items-center gap-1.5 sm:justify-end">
-                        <Layers className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
-                        Stack
-                      </dt>
-                      <dd className="flex flex-wrap gap-1.5">
-                        {proj.skills.map((s) => {
-                          const CatIcon = getSkillCategoryIcon(s.category);
-                          return (
-                            <Badge key={s.id}>
-                              <CatIcon className="h-3 w-3 opacity-75" aria-hidden="true" />
-                              {s.name}
-                            </Badge>
-                          );
-                        })}
-                      </dd>
-                    </>
-                  )}
-
-                  <dt className="inline-flex items-center gap-1.5 sm:justify-end">
-                    <TrendingUp className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
-                    Logros
-                  </dt>
-                  <dd>{renderAchievementRows("project", proj.id, proj.achievements)}</dd>
-                </dl>
-              </article>
-            ))
-          )}
-        </div>
-      )}
-
-      {/* EDUCATION TAB */}
-      {activeTab === "education" && (
-        <div className="mx-auto max-w-3xl divide-y divide-[var(--line)] border-t border-[var(--line)]">
-          {education.map((ed) => (
-            <article key={ed.id} className="py-8">
-              <dl className="vibe-details">
-                <dt className="inline-flex items-center gap-1.5 font-mono sm:justify-end">
-                  <Calendar className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
-                  <span>
-                    {ed.start_date} – {ed.end_date ?? "Hoy"}
-                  </span>
-                </dt>
-                <dd className="flex flex-wrap items-start justify-between gap-2">
-                  <div>
-                    <p className="inline-flex items-center gap-1.5 text-base font-semibold text-[var(--ink)]">
-                      <GraduationCap className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-                      {ed.degree}
-                    </p>
-                    <p className="mt-0.5 inline-flex items-center gap-1.5 text-sm text-[var(--muted)]">
-                      <Landmark className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
-                      {ed.institution}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => openEduDrawer(ed)}
-                    className="std-btn-secondary !min-h-[2rem]"
-                  >
-                    <Pencil className="h-3 w-3" aria-hidden="true" />
-                    Editar
-                  </button>
-                </dd>
-                {ed.honors && (
+      {section === "projects" && projects.length > 0 && (
+        <div className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
+          {projects.map((proj) => (
+            <article key={proj.id} className="space-y-4 py-6">
+              <ItemHeader
+                title={proj.name}
+                subtitle={proj.tagline}
+                badges={
                   <>
-                    <dt className="inline-flex items-center gap-1.5 sm:justify-end">
-                      <Trophy className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
-                      Premios
-                    </dt>
-                    <dd className="text-xs leading-relaxed text-[var(--muted)]">{ed.honors}</dd>
+                    <Badge>
+                      {PROJECT_STATUSES.find((st) => st.value === proj.status)?.label ?? proj.status}
+                    </Badge>
+                    {proj.is_featured_github && <Badge tone="info">GitHub</Badge>}
                   </>
-                )}
-              </dl>
+                }
+                onEdit={() => openProjDrawer(proj)}
+              />
+              {proj.skills.length > 0 && <SkillPills skills={proj.skills} />}
+              {renderAchievementRows("project", proj.id, proj.achievements)}
             </article>
           ))}
         </div>
       )}
 
-      {/* CERTIFICATIONS TAB: Tactile warm sand tiles with clear icons */}
-      {activeTab === "certifications" && (
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      {section === "education" && education.length > 0 && (
+        <div className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
+          {education.map((ed) => (
+            <article key={ed.id} className="space-y-3 py-6">
+              <ItemHeader
+                title={ed.degree}
+                subtitle={ed.institution}
+                dates={`${ed.start_date} a ${ed.end_date ?? "hoy"}`}
+                onEdit={() => openEduDrawer(ed)}
+              />
+              {ed.honors && (
+                <p className="max-w-prose whitespace-pre-line break-words text-sm text-[var(--muted)]">
+                  {ed.honors}
+                </p>
+              )}
+            </article>
+          ))}
+        </div>
+      )}
+
+      {section === "certifications" && certifications.length > 0 && (
+        <div className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
           {certifications.map((cert) => (
-            <article
-              key={cert.id}
-              className="vibe-tile-sand flex flex-col justify-between gap-4 p-6 transition-transform hover:-translate-y-0.5"
-            >
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs text-[var(--muted)]">
-                    <ShieldCheck className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-                    <span>
-                      {cert.issuer} · {cert.issue_date}
-                      {cert.expiry_date ? ` → ${cert.expiry_date}` : ""}
-                    </span>
-                  </span>
-                  <div className="flex items-center gap-0.5 -mr-2 -mt-2">
-                    {cert.credential_url && (
-                      <a
-                        href={cert.credential_url}
-                        target="_blank"
-                        rel="noreferrer"
-                        aria-label={`Verificar ${cert.name}`}
-                        title="Abrir credencial"
-                        className="std-btn-icon"
-                      >
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => openCertDrawer(cert)}
-                      aria-label={`Editar ${cert.name}`}
-                      className="std-btn-icon"
+            <article key={cert.id} className="space-y-3 py-6">
+              <ItemHeader
+                title={cert.name}
+                subtitle={
+                  cert.credential_id ? `${cert.issuer} · ID ${cert.credential_id}` : cert.issuer
+                }
+                dates={
+                  cert.expiry_date ? `${cert.issue_date} a ${cert.expiry_date}` : cert.issue_date
+                }
+                badges={
+                  <>
+                    <Badge
+                      tone={
+                        cert.status === "active"
+                          ? "success"
+                          : cert.status === "in_progress"
+                            ? "info"
+                            : "warning"
+                      }
                     >
-                      <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
-                    </button>
-                  </div>
-                </div>
-                <h2 className="mt-2 text-base font-semibold leading-snug text-[var(--ink)]">
-                  {cert.name}
-                </h2>
-                {cert.credential_id && (
-                  <p className="mt-1.5 inline-flex items-center gap-1 font-mono text-xs text-[var(--muted)]">
-                    <Hash className="h-3 w-3 opacity-75" aria-hidden="true" />
-                    {cert.credential_id}
-                  </p>
-                )}
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
-                <div className="flex flex-wrap gap-1.5">
-                  {cert.skills.slice(0, 3).map((s) => {
-                    const CatIcon = getSkillCategoryIcon(s.category);
-                    return (
-                      <span
-                        key={s.id}
-                        className="inline-flex items-center gap-1 rounded-[var(--radius-full)] bg-[var(--surface)] px-2.5 py-0.5 text-[11px] font-medium text-[var(--ink)]"
-                      >
-                        <CatIcon className="h-3 w-3 text-[var(--muted)]" aria-hidden="true" />
-                        {s.name}
-                      </span>
-                    );
-                  })}
-                </div>
-                <div className="flex flex-wrap items-center gap-1.5">
-                {certificationCostLabel(cert.cost) && (
-                  <Badge tone={cert.cost === "paid" ? "info" : "neutral"}>
-                    {certificationCostLabel(cert.cost)}
-                  </Badge>
-                )}
-                <Badge
-                  tone={
-                    cert.status === "active"
-                      ? "success"
-                      : cert.status === "in_progress"
-                        ? "info"
-                        : "warning"
-                  }
+                      {CERT_STATUSES.find((st) => st.value === cert.status)?.label ?? cert.status}
+                    </Badge>
+                    {certificationCostLabel(cert.cost) && (
+                      <Badge tone={cert.cost === "paid" ? "info" : "neutral"}>
+                        {certificationCostLabel(cert.cost)}
+                      </Badge>
+                    )}
+                  </>
+                }
+                onEdit={() => openCertDrawer(cert)}
+              />
+              {cert.skills.length > 0 && <SkillPills skills={cert.skills} />}
+              {cert.credential_url && (
+                <a
+                  href={cert.credential_url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="inline-flex min-h-[var(--target-min)] items-center gap-1.5 text-sm font-semibold text-[var(--accent)] hover:underline"
                 >
-                  {cert.status === "active" ? (
-                    <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                  ) : cert.status === "in_progress" ? (
-                    <Clock className="h-3 w-3" aria-hidden="true" />
-                  ) : (
-                    <AlertCircle className="h-3 w-3" aria-hidden="true" />
-                  )}
-                  {cert.status}
-                </Badge>
-                </div>
-              </div>
+                  Ver credencial
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span className="sr-only">de {cert.name} (abre otra pestaña)</span>
+                </a>
+              )}
             </article>
           ))}
         </div>
       )}
 
-      {/* SKILLS TAB: Tactile pill tiles with per-category icons */}
-      {activeTab === "skills" && (
+      {section === "skills" && skillsCatalog.length > 0 && (
         <div className="space-y-5">
-          <div className="flex flex-wrap justify-center gap-1.5">
+          <div className="flex flex-wrap gap-1.5">
             <button
               type="button"
               aria-pressed={skillFilterCat === "all"}
@@ -1381,7 +1165,7 @@ export function ProfileEditor() {
                     <ProficiencyDots level={skill.proficiency} />
                   </div>
                   <div className="flex items-center gap-2 pl-9 text-xs text-[var(--muted)]">
-                    <span>{skill.category}</span>
+                    <span>{skillCategoryLabel(skill.category)}</span>
                     {skill.aliases.length > 0 && (
                       <span className="truncate">· {skill.aliases.slice(0, 2).join(", ")}</span>
                     )}

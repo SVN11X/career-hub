@@ -33,17 +33,12 @@
   --chip-bg: #f8f8f8;
   --ink: #0e0e0f;
   --muted: #5d605d;
-  --hero-quiet: #707370;
   --line: rgba(14, 14, 15, 0.14);
   --cta-bg: #0e0e0f;
   --cta-ink: #ffffff;
   --accent: #c93f00;
   --accent-deep: #9e3100;
   --on-accent: #ffffff;
-  --stamp-mint: #6be395;
-  --stamp-orange: #ff7036;
-  --stamp-violet: #d982f5;
-  --stamp-amber: #ffc900;
   --good: #166534;
   --good-bg: #e7f5ec;
   --warn: #8a5300;
@@ -63,7 +58,6 @@
     --chip-bg: #151516;
     --ink: #f1f1ee;
     --muted: #989b98;
-    --hero-quiet: #8b8e8b;
     --line: rgba(241, 241, 238, 0.15);
     --cta-bg: #f1f1ee;
     --cta-ink: #0e0e0f;
@@ -91,7 +85,6 @@
   --chip-bg: #ede8dc;
   --ink: #2b261f;
   --muted: #6e6453;
-  --hero-quiet: #786d5b;
   --line: rgba(43, 38, 31, 0.16);
   --cta-bg: #2b261f;
   --cta-ink: #f3eee2;
@@ -109,7 +102,6 @@
   --chip-bg: #151516;
   --ink: #f1f1ee;
   --muted: #989b98;
-  --hero-quiet: #8b8e8b;
   --line: rgba(241, 241, 238, 0.15);
   --cta-bg: #f1f1ee;
   --cta-ink: #0e0e0f;
@@ -171,68 +163,6 @@
 }
 
 @layer components {
-  /* Signature vibemedia.pl interactive hero chip */
-  .vibe-hero-line {
-    font-size: clamp(1.55rem, 3.6vw, 2.75rem);
-    font-weight: 500;
-    line-height: 1.42;
-    letter-spacing: -0.03em;
-    color: var(--hero-quiet);
-  }
-
-  .vibe-chip {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.32em;
-    height: 1.44em;
-    padding: 0 0.44em 0 0.24em;
-    margin: 0 0.08em;
-    vertical-align: middle;
-    border-radius: 0.46em;
-    background-color: var(--chip-bg);
-    color: var(--ink);
-    font-weight: 600;
-    box-shadow: inset 0 0 0 1.5px var(--line);
-    cursor: pointer;
-    white-space: nowrap;
-    transition:
-      transform var(--duration-fast) var(--ease-out),
-      box-shadow var(--duration-fast) var(--ease-out),
-      background-color var(--duration-fast) var(--ease-out);
-  }
-
-  .vibe-chip:hover {
-    transform: translateY(-2px);
-    box-shadow: inset 0 0 0 1.5px var(--ink);
-  }
-
-  .vibe-chip:active {
-    transform: scale(0.97);
-  }
-
-  .vibe-chip[aria-pressed="true"] {
-    background-color: var(--cta-bg);
-    color: var(--cta-ink);
-    box-shadow: inset 0 0 0 1.5px var(--cta-bg);
-  }
-
-  .vibe-stamp {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.02em;
-    height: 1.02em;
-    border-radius: 0.28em;
-    color: #0e0e0f;
-    box-shadow: inset 0 0 0 1.5px rgba(14, 14, 15, 0.25);
-    transform: rotate(-5deg);
-    transition: transform var(--duration-fast) var(--ease-out);
-  }
-
-  .vibe-chip:hover .vibe-stamp {
-    transform: rotate(0deg) scale(1.06);
-  }
-
   /* Signature vibemedia.pl 2-column Swiss editorial dl.details */
   .vibe-details {
     display: grid;
@@ -263,13 +193,6 @@
   .vibe-details dd {
     margin: 0;
     color: var(--ink);
-  }
-
-  /* Tactile warm sand tile (tile--sand) */
-  .vibe-tile-sand {
-    background-color: var(--sand);
-    border-radius: var(--radius-m);
-    border: 1px solid var(--line);
   }
 
   .std-card {
@@ -418,6 +341,36 @@
   }
 
   .std-btn-secondary:disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+  }
+
+  .std-btn-quiet {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.35rem;
+    min-height: var(--target-min);
+    padding: 0 0.65rem;
+    border-radius: var(--radius-full);
+    color: var(--muted);
+    font-size: var(--text-xs);
+    font-weight: 600;
+    transition:
+      background-color var(--duration-fast) var(--ease-out),
+      color var(--duration-fast) var(--ease-out);
+  }
+
+  .std-btn-quiet:hover:not(:disabled) {
+    background-color: var(--surface);
+    color: var(--ink);
+  }
+
+  .std-btn-quiet:active:not(:disabled) {
+    background-color: var(--line);
+  }
+
+  .std-btn-quiet:disabled {
     opacity: 0.42;
     cursor: not-allowed;
   }

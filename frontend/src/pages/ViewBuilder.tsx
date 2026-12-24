@@ -78,11 +78,7 @@ function errorText(err: unknown): string {
   return "Error inesperado.";
 }
 
-interface ViewBuilderProps {
-  onUnsavedChange: (unsaved: boolean) => void;
-}
-
-export function ViewBuilder({ onUnsavedChange }: ViewBuilderProps) {
+export function ViewBuilder() {
   const queryClient = useQueryClient();
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [selectedViewId, setSelectedViewId] = useState<string | null>(null);
@@ -106,10 +102,6 @@ export function ViewBuilder({ onUnsavedChange }: ViewBuilderProps) {
 
   const unsaved = selectionKey(draftMap) !== selectionKey(savedDraft);
   useLeaveWarning(unsaved);
-  useEffect(() => {
-    onUnsavedChange(unsaved);
-    return () => onUnsavedChange(false);
-  }, [unsaved, onUnsavedChange]);
 
   const viewsQuery = useQuery({ queryKey: ["views"], queryFn: api.listViews, ...KEEP_DRAFT });
   const experiencesQuery = useQuery({ queryKey: ["experiences"], queryFn: api.listExperiences, ...KEEP_DRAFT });

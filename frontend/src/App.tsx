@@ -6,6 +6,8 @@ import { SESSION_KEY, signOut, useSession } from "./api/session";
 import { ConfirmDialog, type Confirmation } from "./components/ConfirmDialog";
 import { OfflineNotice } from "./components/OfflineNotice";
 import { ThemeToggle } from "./components/ThemeToggle";
+import { hasUnsavedChanges } from "./components/useLeaveWarning";
+import { parseRoute, type Route, routeHash, type Screen } from "./content/routes";
 import { needsLogin } from "./content/session";
 import { ImportCenter } from "./pages/ImportCenter";
 import { Login } from "./pages/Login";
@@ -15,9 +17,16 @@ import { ProfileEditor } from "./pages/ProfileEditor";
 import { SyncCenter } from "./pages/SyncCenter";
 import { ViewBuilder } from "./pages/ViewBuilder";
 
-type Screen = "editor" | "views" | "preview" | "sync" | "import" | "openings";
-
 const PHONE = "(max-width: 639px)";
+
+function currentRoute(): Route {
+  return (
+    parseRoute(window.location.hash) ?? {
+      screen: window.matchMedia(PHONE).matches ? "openings" : "editor",
+      section: "bio",
+    }
+  );
+}
 
 export function App() {
   const queryClient = useQueryClient();
@@ -64,9 +73,9 @@ export function App() {
 }
 
 function Workspace({ hosted }: { hosted: boolean }) {
-  const [screen, setScreen] = useState<Screen>(() =>
-    window.matchMedia(PHONE).matches ? "openings" : "editor",
-  );
+  const [route, setRoute] = useState<Route>(currentRoute);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+  const { screen } = route;
 
   const diffQuery = useQuery({
     queryKey: ["sync-diff"],
@@ -92,34 +101,44 @@ function Workspace({ hosted }: { hosted: boolean }) {
   ];
   const phoneItems = [...navItems.slice(-1), ...navItems.slice(0, -1)];
 
-  const [unsaved, setUnsaved] = useState(false);
-  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
-
-  const open = (id: Screen) => {
-    const go = () => {
-      setScreen(id);
-      window.scrollTo(0, 0);
+  // Links and the Back button both arrive here, after the address has changed.
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = currentRoute();
+      if (routeHash(next) === routeHash(route)) return;
+      if (!hasUnsavedChanges()) {
+        setRoute(next);
+        return;
+      }
+      const target = window.location.hash || window.location.pathname;
+      window.history.pushState(null, "", routeHash(route));
+      setConfirmation({
+        title: "¿Salir sin guardar?",
+        message: "Esta pantalla tiene cambios sin guardar.",
+        confirmLabel: "Salir sin guardar",
+        onConfirm: () => {
+          window.history.pushState(null, "", target);
+          setRoute(next);
+        },
+      });
     };
-    if (!unsaved || id === screen) {
-      go();
-      return;
-    }
-    setConfirmation({
-      title: "¿Salir sin guardar?",
-      message: "La selección de esta vista de CV tiene cambios sin guardar.",
-      confirmLabel: "Salir sin guardar",
-      onConfirm: go,
-    });
-  };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, [route]);
+
+  const screenLabel = navItems.find((item) => item.id === screen)?.label;
+  useEffect(() => {
+    document.title = `${screenLabel} | career-hub`;
+    window.scrollTo(0, 0);
+  }, [screenLabel]);
 
   return (
     <div className="min-h-screen bg-[var(--paper)] text-[var(--ink)]">
       <header className="sticky top-0 z-20 bg-[var(--paper)]/92 pt-[env(safe-area-inset-top)] backdrop-blur-md">
         <div className="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-8 sm:py-4">
-          <button
-            type="button"
-            onClick={() => open("editor")}
-            className="flex min-h-9 items-center gap-2 text-left"
+          <a
+            href={routeHash({ screen: "editor", section: "bio" })}
+            className="flex min-h-9 items-center gap-2"
           >
             <span
               className="inline-block h-2.5 w-2.5 rounded-full bg-[var(--accent)]"
@@ -128,7 +147,7 @@ function Workspace({ hosted }: { hosted: boolean }) {
             <span className="text-sm font-bold tracking-tight text-[var(--ink)]">
               career-hub
             </span>
-          </button>
+          </a>
 
           <nav
             className="hidden flex-wrap items-center gap-1 rounded-[var(--radius-full)] border border-[var(--line)] bg-[var(--chip-bg)] p-1 sm:inline-flex"
@@ -138,11 +157,10 @@ function Workspace({ hosted }: { hosted: boolean }) {
               const Icon = item.icon;
               const active = screen === item.id;
               return (
-                <button
+                <a
                   key={item.id}
-                  type="button"
+                  href={routeHash({ screen: item.id, section: "bio" })}
                   aria-current={active ? "page" : undefined}
-                  onClick={() => open(item.id)}
                   className={`inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-[var(--radius-full)] px-3.5 text-xs font-semibold transition-colors sm:text-sm ${
                     active
                       ? "bg-[var(--cta-bg)] text-[var(--cta-ink)]"
@@ -157,7 +175,7 @@ function Workspace({ hosted }: { hosted: boolean }) {
                       title="Cambios pendientes"
                     />
                   )}
-                </button>
+                </a>
               );
             })}
           </nav>
@@ -183,8 +201,8 @@ function Workspace({ hosted }: { hosted: boolean }) {
 
       <main className="mx-auto max-w-5xl px-4 pb-28 pt-4 sm:px-8 sm:pb-20">
         <OfflineNotice />
-        {screen === "editor" && <ProfileEditor />}
-        {screen === "views" && <ViewBuilder onUnsavedChange={setUnsaved} />}
+        {screen === "editor" && <ProfileEditor section={route.section} />}
+        {screen === "views" && <ViewBuilder />}
         {screen === "preview" && <PreviewPane />}
         {screen === "sync" && <SyncCenter />}
         {screen === "import" && <ImportCenter />}
@@ -199,11 +217,10 @@ function Workspace({ hosted }: { hosted: boolean }) {
           const Icon = item.icon;
           const active = screen === item.id;
           return (
-            <button
+            <a
               key={item.id}
-              type="button"
+              href={routeHash({ screen: item.id, section: "bio" })}
               aria-current={active ? "page" : undefined}
-              onClick={() => open(item.id)}
               className={`relative flex min-h-[3.5rem] min-w-0 flex-col items-center justify-center gap-1 text-xs tracking-tight ${
                 active ? "font-bold text-[var(--ink)]" : "font-medium text-[var(--muted)]"
               }`}
@@ -221,7 +238,7 @@ function Workspace({ hosted }: { hosted: boolean }) {
                   <span className="sr-only">Cambios pendientes</span>
                 </span>
               )}
-            </button>
+            </a>
           );
         })}
       </nav>
