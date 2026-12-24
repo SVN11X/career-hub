@@ -22,6 +22,7 @@ import { getSectionIcon } from "../components/icons";
 import { LoadError } from "../components/LoadError";
 import { Toast, type ToastMessage } from "../components/Toast";
 import { useLeaveWarning } from "../components/useLeaveWarning";
+import { skillCategoryLabel } from "../content/skill-categories";
 import { mergeDraft, selectionKey } from "../content/view-draft";
 
 // New data replaces the unsaved selection, so coming back to the window must not load it.
@@ -43,7 +44,7 @@ interface DraftEntry {
 }
 
 const SECTION_LABELS: Record<ViewItemType, string> = {
-  experience: "Experiencias",
+  experience: "Cargos",
   achievement: "Logros",
   project: "Proyectos",
   education: "Educación",
@@ -193,7 +194,7 @@ export function ViewBuilder() {
         itemType: "skill",
         itemId: s.id,
         title: s.name,
-        subtitle: `${s.category} · Nivel ${s.proficiency}/5`,
+        subtitle: `${skillCategoryLabel(s.category)} · Nivel ${s.proficiency}/5`,
         skillNames: [s.name, ...s.aliases],
       })),
     };

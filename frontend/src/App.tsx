@@ -94,8 +94,8 @@ function Workspace({ hosted }: { hosted: boolean }) {
   }[] = [
     { id: "editor", label: "Perfil", icon: User },
     { id: "views", label: "Vistas", icon: Layers },
-    { id: "preview", label: "Vista Previa", phoneLabel: "Previa", icon: Eye },
-    { id: "sync", label: "Sync", icon: GitCompareArrows, badge: hasChanges },
+    { id: "preview", label: "Vista previa", phoneLabel: "Previa", icon: Eye },
+    { id: "sync", label: "Publicar", icon: GitCompareArrows, badge: hasChanges },
     { id: "import", label: "Importar", icon: Upload },
     { id: "openings", label: "Ofertas", icon: Briefcase },
   ];
@@ -161,7 +161,7 @@ function Workspace({ hosted }: { hosted: boolean }) {
                   key={item.id}
                   href={routeHash({ screen: item.id, section: "bio" })}
                   aria-current={active ? "page" : undefined}
-                  className={`inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-[var(--radius-full)] px-3.5 text-xs font-semibold transition-colors sm:text-sm ${
+                  className={`inline-flex min-h-[2.25rem] items-center gap-1.5 rounded-[var(--radius-full)] px-3 text-xs font-semibold transition-colors sm:text-sm ${
                     active
                       ? "bg-[var(--cta-bg)] text-[var(--cta-ink)]"
                       : "text-[var(--muted)] hover:text-[var(--ink)]"

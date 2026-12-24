@@ -1,6 +1,7 @@
 import { Plus, X } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { Skill } from "../api/types";
+import { skillCategoryLabel } from "../content/skill-categories";
 
 interface SkillTagInputProps {
   catalog: Skill[];
@@ -111,7 +112,7 @@ export function SkillTagInput({
               className="flex w-full items-center justify-between px-3 py-2 text-left text-sm text-[var(--ink)] hover:bg-[var(--surface-subtle)]"
             >
               <span>{skill.name}</span>
-              <span className="text-xs text-[var(--muted)]">{skill.category}</span>
+              <span className="text-xs text-[var(--muted)]">{skillCategoryLabel(skill.category)}</span>
             </button>
           ))}
           {trimmedQuery && !exactInCatalog && !exactExistsInSelected && (

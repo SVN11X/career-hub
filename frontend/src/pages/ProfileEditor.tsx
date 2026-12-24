@@ -158,10 +158,13 @@ function SkillPills({ skills }: { skills: SkillBrief[] }) {
       {skills.map((s) => {
         const CatIcon = getSkillCategoryIcon(s.category);
         return (
-          <Badge key={s.id}>
+          <span
+            key={s.id}
+            className="inline-flex items-center gap-1 rounded-[var(--radius-full)] border border-[var(--line)] bg-[var(--surface)] px-2 py-0.5 text-xs font-medium text-[var(--muted)]"
+          >
             <CatIcon className="h-3 w-3 opacity-75" aria-hidden="true" />
             {s.name}
-          </Badge>
+          </span>
         );
       })}
     </div>
@@ -392,7 +395,7 @@ export function ProfileEditor({ section }: { section: ProfileSection }) {
     onSuccess: () => {
       setDrawer(null);
       invalidateAll();
-      setToast({ tone: "success", text: "Experiencia guardada." });
+      setToast({ tone: "success", text: "Cargo guardado." });
     },
     onError: (err) => setToast({ tone: "error", text: errorText(err) }),
   });
@@ -402,7 +405,7 @@ export function ProfileEditor({ section }: { section: ProfileSection }) {
     onSuccess: () => {
       setDrawer(null);
       invalidateAll();
-      setToast({ tone: "success", text: "Experiencia eliminada." });
+      setToast({ tone: "success", text: "Cargo eliminado." });
     },
     onError: (err) => setToast({ tone: "error", text: errorText(err) }),
   });
@@ -1296,7 +1299,7 @@ export function ProfileEditor({ section }: { section: ProfileSection }) {
 
       <Drawer
         open={drawer?.kind === "experience"}
-        title={drawer?.kind === "experience" && drawer.item ? "Editar experiencia" : "Nueva experiencia"}
+        title={drawer?.kind === "experience" && drawer.item ? "Editar cargo" : "Nuevo cargo"}
         draft={JSON.stringify([
           expCompany,
           expRole,
@@ -1315,7 +1318,7 @@ export function ProfileEditor({ section }: { section: ProfileSection }) {
                 type="button"
                 onClick={() =>
                   confirmDelete(
-                    "esta experiencia",
+                    "este cargo",
                     describeLoss(`${drawer.item!.role_title}, ${drawer.item!.company}`, drawer.item!.achievements.length),
                     () => deleteExpMutation.mutate(drawer.item!.id),
                   )

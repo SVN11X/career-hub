@@ -2,7 +2,7 @@ const ACHIEVEMENT_DATE_PATTERN = /^\d{4}-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))
 
 export const ACHIEVEMENT_DATE_ERROR = "Usa el formato AAAA-MM o AAAA-MM-DD.";
 export const LOG_ACHIEVEMENT_DISABLED_HINT =
-  "Marca una experiencia como actual para registrar logros en un clic.";
+  "Marca un cargo como actual para registrar logros en un clic.";
 
 export function isValidAchievementDate(value: string): boolean {
   const text = value.trim();

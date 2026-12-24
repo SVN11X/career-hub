@@ -50,7 +50,7 @@ Defined in `frontend/src/index.css`:
 
 ## First visit
 
-The top header stays minimal: compact brand mark, 4 pill navigation tabs, and theme toggle. Each screen opens with a short, scannable heading, concise metric/count chips, and clean cards. Forms remain hidden inside a slide-over drawer until the user clicks "Agregar" or "Editar".
+The top header stays minimal: compact brand mark, pill navigation links, and theme toggle. Perfil shows the name, one row with its six sections, and one section at a time. Each screen opens with a short, scannable heading, concise metric/count chips, and clean cards. Forms remain hidden inside a slide-over drawer until the user clicks "Agregar" or "Editar".
 
 ## States
 
@@ -72,6 +72,7 @@ The top header stays minimal: compact brand mark, 4 pill navigation tabs, and th
 ## Examples
 
 - **Right:** Scannable experience list showing role, company, date pill, and short bullet metrics, opening a focused slide-over drawer only when adding or editing.
+- **Right (chosen by the owner on 2026-12-24):** Perfil as tabs, one section at a time. The other version was one long page with a side index. Tabs keep less text in sight, which answers the "muy textoso" note above.
 - **Wrong:** Stacking a 10-field creation form permanently above every list view.
 
 ## Dials
