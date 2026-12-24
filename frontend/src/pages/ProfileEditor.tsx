@@ -48,8 +48,11 @@ import type {
   SkillCategory,
 } from "../api/types";
 import { Badge } from "../components/Badge";
+import { ConfirmDialog, type Confirmation } from "../components/ConfirmDialog";
+import { DateField } from "../components/DateField";
 import { Drawer } from "../components/Drawer";
 import { getLinkIcon, getSkillCategoryIcon } from "../components/icons";
+import { LoadError } from "../components/LoadError";
 import { SkillTagInput } from "../components/SkillTagInput";
 import { Toast, type ToastMessage } from "../components/Toast";
 import {
@@ -59,6 +62,7 @@ import {
   LOG_ACHIEVEMENT_DISABLED_HINT,
   pickCurrentExperience,
 } from "../content/achievement-dates";
+import { isValidPeriodDate } from "../content/period-dates";
 import {
   isValidLinkUrl,
   LINK_URL_ERROR,
@@ -120,6 +124,16 @@ function errorText(err: unknown): string {
   return "Error inesperado al comunicarse con la API.";
 }
 
+function describeLoss(name: string, achievements = 0): string {
+  const also =
+    achievements === 0
+      ? ""
+      : achievements === 1
+        ? " También se borrará su logro."
+        : ` También se borrarán sus ${achievements} logros.`;
+  return `Se borrará "${name}" y se quitará de tus vistas de CV.${also}`;
+}
+
 function ProficiencyDots({ level }: { level: number }) {
   return (
     <span className="inline-flex items-center gap-0.5" aria-label={`Nivel ${level} de 5`}>
@@ -140,6 +154,7 @@ export function ProfileEditor() {
   const [activeTab, setActiveTab] = useState<EditorTab>("bio");
   const [drawer, setDrawer] = useState<DrawerMode>(null);
   const [toast, setToast] = useState<ToastMessage | null>(null);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const [expandedIds, setExpandedIds] = useState<Record<string, boolean>>({});
   const [skillFilterCat, setSkillFilterCat] = useState<string>("all");
 
@@ -579,6 +594,14 @@ export function ProfileEditor() {
     reorderAchMutation.mutate({ parentType, parentId, ids });
   };
 
+  const confirmDelete = (what: string, message: string, onConfirm: () => void) =>
+    setConfirmation({
+      title: `¿Eliminar ${what}?`,
+      message: `${message} No se puede deshacer.`,
+      confirmLabel: "Eliminar",
+      onConfirm,
+    });
+
   const toggleExpand = (id: string) =>
     setExpandedIds((prev) => ({ ...prev, [id]: !(prev[id] ?? true) }));
 
@@ -752,7 +775,9 @@ export function ProfileEditor() {
                     <button
                       type="button"
                       onClick={() =>
-                        deleteAchMutation.mutate({ parentType, parentId, achId: ach.id })
+                        confirmDelete("este logro", `Se borrará "${ach.action_text}".`, () =>
+                          deleteAchMutation.mutate({ parentType, parentId, achId: ach.id }),
+                        )
                       }
                       aria-label="Eliminar logro"
                       className="std-btn-icon hover:!bg-[var(--bad-bg)] hover:!text-[var(--bad)]"
@@ -768,6 +793,31 @@ export function ProfileEditor() {
       </div>
     );
   };
+
+  const loads = [
+    profileQuery,
+    experiencesQuery,
+    projectsQuery,
+    educationQuery,
+    certificationsQuery,
+    skillsQuery,
+  ];
+  if (loads.some((q) => q.isError && !q.data)) {
+    return (
+      <LoadError
+        message="No se pudo cargar tu perfil. Tus datos no se han borrado."
+        retrying={loads.some((q) => q.isFetching)}
+        onRetry={() => loads.filter((q) => q.isError).forEach((q) => void q.refetch())}
+      />
+    );
+  }
+  if (loads.some((q) => q.isPending)) {
+    return (
+      <div role="status" className="std-card p-10 text-center text-sm text-[var(--muted)]">
+        Cargando tu perfil...
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-12">
@@ -1346,10 +1396,19 @@ export function ProfileEditor() {
       <Drawer
         open={drawer?.kind === "bio"}
         title="Editar identidad y bio"
+        draft={JSON.stringify([
+          fullName,
+          headline,
+          summary,
+          location,
+          email,
+          phone,
+          links,
+        ])}
         onClose={() => setDrawer(null)}
-        footer={
+        footer={(requestClose) => (
           <>
-            <button type="button" onClick={() => setDrawer(null)} className="std-btn-secondary">
+            <button type="button" onClick={requestClose} className="std-btn-secondary">
               Cancelar
             </button>
             <button
@@ -1362,7 +1421,7 @@ export function ProfileEditor() {
               Guardar
             </button>
           </>
-        }
+        )}
       >
         <div className="space-y-4">
           <div>
@@ -1453,32 +1512,55 @@ export function ProfileEditor() {
       <Drawer
         open={drawer?.kind === "experience"}
         title={drawer?.kind === "experience" && drawer.item ? "Editar experiencia" : "Nueva experiencia"}
+        draft={JSON.stringify([
+          expCompany,
+          expRole,
+          expType,
+          expLocation,
+          expStart,
+          expEnd,
+          expCurrent,
+          expContext,
+        ])}
         onClose={() => setDrawer(null)}
-        footer={
+        footer={(requestClose) => (
           <>
             {drawer?.kind === "experience" && drawer.item && (
               <button
                 type="button"
-                onClick={() => deleteExpMutation.mutate(drawer.item!.id)}
+                onClick={() =>
+                  confirmDelete(
+                    "esta experiencia",
+                    describeLoss(`${drawer.item!.role_title}, ${drawer.item!.company}`, drawer.item!.achievements.length),
+                    () => deleteExpMutation.mutate(drawer.item!.id),
+                  )
+                }
                 className="std-btn-danger mr-auto"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Eliminar
               </button>
             )}
-            <button type="button" onClick={() => setDrawer(null)} className="std-btn-secondary">
+            <button type="button" onClick={requestClose} className="std-btn-secondary">
               Cancelar
             </button>
             <button
               type="button"
-              disabled={!expCompany.trim() || !expRole.trim() || !expStart.trim() || saveExpMutation.isPending}
+              disabled={
+                !expCompany.trim() ||
+                !expRole.trim() ||
+                !expStart.trim() ||
+                !isValidPeriodDate(expStart) ||
+                (!expCurrent && !isValidPeriodDate(expEnd)) ||
+                saveExpMutation.isPending
+              }
               onClick={() => saveExpMutation.mutate()}
               className="std-btn-primary"
             >
               Guardar
             </button>
           </>
-        }
+        )}
       >
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1526,34 +1608,21 @@ export function ProfileEditor() {
                 className="std-input"
               />
             </div>
-            <div>
-              <label
-                htmlFor="pe-experience-inicio"
-                className="mb-1 block text-xs font-medium text-[var(--muted)]"
-              >
-                Inicio (YYYY-MM) *
-              </label>
-              <input
-                id="pe-experience-inicio"
-                type="text"
-                value={expStart}
-                onChange={(e) => setExpStart(e.target.value)}
-                placeholder="2024-07"
-                className="std-input font-mono"
-              />
-            </div>
-            <div>
-              <label htmlFor="pe-experience-fin" className="mb-1 block text-xs font-medium text-[var(--muted)]">Fin (YYYY-MM)</label>
-              <input
-                id="pe-experience-fin"
-                type="text"
-                disabled={expCurrent}
-                value={expCurrent ? "" : expEnd}
-                onChange={(e) => setExpEnd(e.target.value)}
-                placeholder="2025-12"
-                className="std-input font-mono"
-              />
-            </div>
+            <DateField
+              id="pe-experience-inicio"
+              label="Inicio (AAAA-MM) *"
+              value={expStart}
+              onChange={setExpStart}
+              placeholder="2024-07"
+            />
+            <DateField
+              id="pe-experience-fin"
+              label="Fin (AAAA-MM)"
+              value={expCurrent ? "" : expEnd}
+              onChange={setExpEnd}
+              placeholder="2025-12"
+              disabled={expCurrent}
+            />
           </div>
           <label className="inline-flex min-h-[2rem] items-center gap-2 text-xs text-[var(--ink)]">
             <input
@@ -1584,10 +1653,17 @@ export function ProfileEditor() {
       <Drawer
         open={drawer?.kind === "achievement"}
         title={drawer?.kind === "achievement" && drawer.item ? "Editar logro" : "Nuevo logro"}
+        draft={JSON.stringify([
+          achAction,
+          achMetric,
+          achImpact,
+          achDate,
+          achSkills,
+        ])}
         onClose={() => setDrawer(null)}
-        footer={
+        footer={(requestClose) => (
           <>
-            <button type="button" onClick={() => setDrawer(null)} className="std-btn-secondary">
+            <button type="button" onClick={requestClose} className="std-btn-secondary">
               Cancelar
             </button>
             <button
@@ -1599,7 +1675,7 @@ export function ProfileEditor() {
               Guardar logro
             </button>
           </>
-        }
+        )}
       >
         <div className="space-y-4">
           <div>
@@ -1697,20 +1773,36 @@ export function ProfileEditor() {
       <Drawer
         open={drawer?.kind === "project"}
         title={drawer?.kind === "project" && drawer.item ? "Editar proyecto" : "Nuevo proyecto"}
+        draft={JSON.stringify([
+          projName,
+          projTagline,
+          projDesc,
+          projRepo,
+          projDemo,
+          projStatus,
+          projFeatured,
+          projSkills,
+        ])}
         onClose={() => setDrawer(null)}
-        footer={
+        footer={(requestClose) => (
           <>
             {drawer?.kind === "project" && drawer.item && (
               <button
                 type="button"
-                onClick={() => deleteProjMutation.mutate(drawer.item!.id)}
+                onClick={() =>
+                  confirmDelete(
+                    "este proyecto",
+                    describeLoss(drawer.item!.name, drawer.item!.achievements.length),
+                    () => deleteProjMutation.mutate(drawer.item!.id),
+                  )
+                }
                 className="std-btn-danger mr-auto"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Eliminar
               </button>
             )}
-            <button type="button" onClick={() => setDrawer(null)} className="std-btn-secondary">
+            <button type="button" onClick={requestClose} className="std-btn-secondary">
               Cancelar
             </button>
             <button
@@ -1722,7 +1814,7 @@ export function ProfileEditor() {
               Guardar
             </button>
           </>
-        }
+        )}
       >
         <div className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1816,20 +1908,35 @@ export function ProfileEditor() {
       <Drawer
         open={drawer?.kind === "education"}
         title={drawer?.kind === "education" && drawer.item ? "Editar educación" : "Nueva educación"}
+        draft={JSON.stringify([
+          eduInst,
+          eduDegree,
+          eduField,
+          eduStart,
+          eduEnd,
+          eduThesis,
+          eduHonors,
+        ])}
         onClose={() => setDrawer(null)}
-        footer={
+        footer={(requestClose) => (
           <>
             {drawer?.kind === "education" && drawer.item && (
               <button
                 type="button"
-                onClick={() => deleteEduMutation.mutate(drawer.item!.id)}
+                onClick={() =>
+                  confirmDelete(
+                    "esta educación",
+                    describeLoss(`${drawer.item!.degree}, ${drawer.item!.institution}`),
+                    () => deleteEduMutation.mutate(drawer.item!.id),
+                  )
+                }
                 className="std-btn-danger mr-auto"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Eliminar
               </button>
             )}
-            <button type="button" onClick={() => setDrawer(null)} className="std-btn-secondary">
+            <button type="button" onClick={requestClose} className="std-btn-secondary">
               Cancelar
             </button>
             <button
@@ -1839,6 +1946,8 @@ export function ProfileEditor() {
                 !eduDegree.trim() ||
                 !eduField.trim() ||
                 !eduStart.trim() ||
+                !isValidPeriodDate(eduStart) ||
+                !isValidPeriodDate(eduEnd) ||
                 saveEduMutation.isPending
               }
               onClick={() => saveEduMutation.mutate()}
@@ -1847,7 +1956,7 @@ export function ProfileEditor() {
               Guardar
             </button>
           </>
-        }
+        )}
       >
         <div className="space-y-4">
           <div>
@@ -1891,26 +2000,20 @@ export function ProfileEditor() {
             />
           </div>
           <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="pe-education-inicio" className="mb-1 block text-xs font-medium text-[var(--muted)]">Inicio *</label>
-              <input
-                id="pe-education-inicio"
-                type="text"
-                value={eduStart}
-                onChange={(e) => setEduStart(e.target.value)}
-                className="std-input font-mono"
-              />
-            </div>
-            <div>
-              <label htmlFor="pe-education-fin" className="mb-1 block text-xs font-medium text-[var(--muted)]">Fin</label>
-              <input
-                id="pe-education-fin"
-                type="text"
-                value={eduEnd}
-                onChange={(e) => setEduEnd(e.target.value)}
-                className="std-input font-mono"
-              />
-            </div>
+            <DateField
+              id="pe-education-inicio"
+              label="Inicio (AAAA-MM) *"
+              value={eduStart}
+              onChange={setEduStart}
+              placeholder="2018-03"
+            />
+            <DateField
+              id="pe-education-fin"
+              label="Fin (AAAA-MM)"
+              value={eduEnd}
+              onChange={setEduEnd}
+              placeholder="2023-12"
+            />
           </div>
           <div>
             <label htmlFor="pe-education-tesis" className="mb-1 block text-xs font-medium text-[var(--muted)]">Tesis</label>
@@ -1947,20 +2050,37 @@ export function ProfileEditor() {
             ? "Editar certificación"
             : "Nueva certificación"
         }
+        draft={JSON.stringify([
+          certName,
+          certIssuer,
+          certIssueDate,
+          certExpiryDate,
+          certCredId,
+          certCredUrl,
+          certStatus,
+          certCost,
+          certSkills,
+        ])}
         onClose={() => setDrawer(null)}
-        footer={
+        footer={(requestClose) => (
           <>
             {drawer?.kind === "certification" && drawer.item && (
               <button
                 type="button"
-                onClick={() => deleteCertMutation.mutate(drawer.item!.id)}
+                onClick={() =>
+                  confirmDelete(
+                    "esta certificación",
+                    describeLoss(drawer.item!.name),
+                    () => deleteCertMutation.mutate(drawer.item!.id),
+                  )
+                }
                 className="std-btn-danger mr-auto"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Eliminar
               </button>
             )}
-            <button type="button" onClick={() => setDrawer(null)} className="std-btn-secondary">
+            <button type="button" onClick={requestClose} className="std-btn-secondary">
               Cancelar
             </button>
             <button
@@ -1969,6 +2089,8 @@ export function ProfileEditor() {
                 !certName.trim() ||
                 !certIssuer.trim() ||
                 !certIssueDate.trim() ||
+                !isValidPeriodDate(certIssueDate) ||
+                !isValidPeriodDate(certExpiryDate) ||
                 saveCertMutation.isPending
               }
               onClick={() => saveCertMutation.mutate()}
@@ -1977,7 +2099,7 @@ export function ProfileEditor() {
               Guardar
             </button>
           </>
-        }
+        )}
       >
         <div className="space-y-4">
           <div>
@@ -2031,38 +2153,20 @@ export function ProfileEditor() {
                 ))}
               </select>
             </div>
-            <div>
-              <label
-                htmlFor="pe-certification-emision"
-                className="mb-1 block text-xs font-medium text-[var(--muted)]"
-              >
-                Emisión *
-              </label>
-              <input
-                id="pe-certification-emision"
-                type="text"
-                value={certIssueDate}
-                onChange={(e) => setCertIssueDate(e.target.value)}
-                placeholder="2025-12"
-                className="std-input font-mono"
-              />
-            </div>
-            <div>
-              <label
-                htmlFor="pe-certification-expiracion"
-                className="mb-1 block text-xs font-medium text-[var(--muted)]"
-              >
-                Expiración
-              </label>
-              <input
-                id="pe-certification-expiracion"
-                type="text"
-                value={certExpiryDate}
-                onChange={(e) => setCertExpiryDate(e.target.value)}
-                placeholder="2027-12"
-                className="std-input font-mono"
-              />
-            </div>
+            <DateField
+              id="pe-certification-emision"
+              label="Emisión (AAAA-MM) *"
+              value={certIssueDate}
+              onChange={setCertIssueDate}
+              placeholder="2025-12"
+            />
+            <DateField
+              id="pe-certification-expiracion"
+              label="Expiración (AAAA-MM)"
+              value={certExpiryDate}
+              onChange={setCertExpiryDate}
+              placeholder="2027-12"
+            />
           </div>
           <div>
             <label
@@ -2109,20 +2213,32 @@ export function ProfileEditor() {
       <Drawer
         open={drawer?.kind === "skill"}
         title={drawer?.kind === "skill" && drawer.item ? "Editar skill" : "Nueva skill"}
+        draft={JSON.stringify([
+          skillName,
+          skillCategory,
+          skillProf,
+          skillAliases,
+        ])}
         onClose={() => setDrawer(null)}
-        footer={
+        footer={(requestClose) => (
           <>
             {drawer?.kind === "skill" && drawer.item && (
               <button
                 type="button"
-                onClick={() => deleteSkillMutation.mutate(drawer.item!.id)}
+                onClick={() =>
+                  confirmDelete(
+                    "esta skill",
+                    `Se borrará "${drawer.item!.name}" y se quitará de los logros, proyectos, certificaciones y vistas que la usan.`,
+                    () => deleteSkillMutation.mutate(drawer.item!.id),
+                  )
+                }
                 className="std-btn-danger mr-auto"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
                 Eliminar
               </button>
             )}
-            <button type="button" onClick={() => setDrawer(null)} className="std-btn-secondary">
+            <button type="button" onClick={requestClose} className="std-btn-secondary">
               Cancelar
             </button>
             <button
@@ -2134,7 +2250,7 @@ export function ProfileEditor() {
               Guardar
             </button>
           </>
-        }
+        )}
       >
         <div className="space-y-4">
           <div>
@@ -2197,6 +2313,7 @@ export function ProfileEditor() {
           </div>
         </div>
       </Drawer>
+      <ConfirmDialog request={confirmation} onClose={() => setConfirmation(null)} />
     </div>
   );
 }

@@ -1,5 +1,6 @@
 import { X } from "lucide-react";
-import type { ReactNode } from "react";
+import { useRef, type ReactNode } from "react";
+import { useDialog } from "./useDialog";
 
 interface ModalProps {
   open: boolean;
@@ -10,6 +11,9 @@ interface ModalProps {
 }
 
 export function Modal({ open, title, onClose, children, wide = false }: ModalProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  useDialog(panelRef, open, onClose);
+
   if (!open) return null;
 
   return (
@@ -20,7 +24,9 @@ export function Modal({ open, title, onClose, children, wide = false }: ModalPro
       aria-label={title}
     >
       <div
-        className={`flex max-h-[85vh] w-full flex-col rounded-[var(--radius-m)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] shadow-xl ${
+        ref={panelRef}
+        tabIndex={-1}
+        className={`flex max-h-[85vh] w-full flex-col rounded-[var(--radius-m)] border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] shadow-xl focus:outline-none ${
           wide ? "max-w-4xl" : "max-w-lg"
         }`}
       >

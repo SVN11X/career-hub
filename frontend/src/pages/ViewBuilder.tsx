@@ -12,13 +12,17 @@ import {
   Star,
   Trash2,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError } from "../api/client";
 import type { TargetView, ViewItemType, ViewSelectionInput } from "../api/types";
 import { Badge } from "../components/Badge";
+import { ConfirmDialog, type Confirmation } from "../components/ConfirmDialog";
 import { Drawer } from "../components/Drawer";
 import { getSectionIcon } from "../components/icons";
+import { LoadError } from "../components/LoadError";
 import { Toast, type ToastMessage } from "../components/Toast";
+import { useLeaveWarning } from "../components/useLeaveWarning";
+import { mergeDraft, selectionKey } from "../content/view-draft";
 
 // New data replaces the unsaved selection, so coming back to the window must not load it.
 const KEEP_DRAFT = { refetchOnWindowFocus: false } as const;
@@ -74,7 +78,11 @@ function errorText(err: unknown): string {
   return "Error inesperado.";
 }
 
-export function ViewBuilder() {
+interface ViewBuilderProps {
+  onUnsavedChange: (unsaved: boolean) => void;
+}
+
+export function ViewBuilder({ onUnsavedChange }: ViewBuilderProps) {
   const queryClient = useQueryClient();
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [selectedViewId, setSelectedViewId] = useState<string | null>(null);
@@ -92,6 +100,16 @@ export function ViewBuilder() {
   const [formIsDefault, setFormIsDefault] = useState(false);
 
   const [draftMap, setDraftMap] = useState<Record<string, DraftEntry>>({});
+  const [savedDraft, setSavedDraft] = useState<Record<string, DraftEntry>>({});
+  const draftViewId = useRef<string | null>(null);
+  const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
+
+  const unsaved = selectionKey(draftMap) !== selectionKey(savedDraft);
+  useLeaveWarning(unsaved);
+  useEffect(() => {
+    onUnsavedChange(unsaved);
+    return () => onUnsavedChange(false);
+  }, [unsaved, onUnsavedChange]);
 
   const viewsQuery = useQuery({ queryKey: ["views"], queryFn: api.listViews, ...KEEP_DRAFT });
   const experiencesQuery = useQuery({ queryKey: ["experiences"], queryFn: api.listExperiences, ...KEEP_DRAFT });
@@ -213,7 +231,11 @@ export function ViewBuilder() {
         };
       });
     }
-    setDraftMap(nextDraft);
+    const keepChoices = unsaved && draftViewId.current === activeView.id;
+    draftViewId.current = activeView.id;
+    setSavedDraft(nextDraft);
+    setDraftMap(keepChoices ? mergeDraft(draftMap, nextDraft) : nextDraft);
+    // Only new data rebuilds the draft. The choices of the owner must not.
   }, [activeView, allCuratableByType]);
 
   const invalidateAll = () => {
@@ -297,9 +319,9 @@ export function ViewBuilder() {
   });
 
   const saveSelectionsMutation = useMutation({
-    mutationFn: () => {
+    mutationFn: (draft: Record<string, DraftEntry>) => {
       if (!activeView) throw new Error("No hay vista seleccionada.");
-      const selections: ViewSelectionInput[] = Object.values(draftMap)
+      const selections: ViewSelectionInput[] = Object.values(draft)
         .filter((entry) => entry.is_visible)
         .sort((a, b) => a.sort_order - b.sort_order)
         .map((entry, idx) => ({
@@ -310,12 +332,29 @@ export function ViewBuilder() {
         }));
       return api.updateViewSelections(activeView.id, selections);
     },
-    onSuccess: () => {
+    onSuccess: (_, draft) => {
+      setSavedDraft(draft);
       invalidateAll();
       setToast({ tone: "success", text: "Selección guardada." });
     },
     onError: (err) => setToast({ tone: "error", text: errorText(err) }),
   });
+
+  const leaveDraft = (onConfirm: () => void) => {
+    if (!unsaved) {
+      onConfirm();
+      return;
+    }
+    setConfirmation({
+      title: "¿Descartar la selección?",
+      message: `Los cambios en "${activeView?.display_name}" no se han guardado.`,
+      confirmLabel: "Descartar cambios",
+      onConfirm: () => {
+        setDraftMap(savedDraft);
+        onConfirm();
+      },
+    });
+  };
 
   const toggleItem = (item: CuratableItem) => {
     const key = `${item.itemType}:${item.itemId}`;
@@ -380,6 +419,31 @@ export function ViewBuilder() {
     );
   }, [allCuratableByType, activeSection, draftMap, normalizedFilter]);
 
+  const loads = [
+    viewsQuery,
+    experiencesQuery,
+    projectsQuery,
+    educationQuery,
+    certificationsQuery,
+    skillsQuery,
+  ];
+  if (loads.some((q) => q.isError && !q.data)) {
+    return (
+      <LoadError
+        message="No se pudieron cargar tus vistas de CV. Tus datos no se han borrado."
+        retrying={loads.some((q) => q.isFetching)}
+        onRetry={() => loads.filter((q) => q.isError).forEach((q) => void q.refetch())}
+      />
+    );
+  }
+  if (loads.some((q) => q.isPending)) {
+    return (
+      <div role="status" className="std-card p-10 text-center text-sm text-[var(--muted)]">
+        Cargando tus vistas...
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6">
       <Toast message={toast} onDismiss={() => setToast(null)} />
@@ -387,7 +451,7 @@ export function ViewBuilder() {
       {/* Top row: view pills + actions */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="inline-flex items-center gap-2.5 text-[var(--text-xl)] font-bold text-[var(--ink)]">
+          <h1 className="inline-flex items-center gap-2.5 text-[length:var(--text-xl)] font-bold text-[var(--ink)]">
             <Layers className="h-6 w-6 text-[var(--accent)]" aria-hidden="true" />
             Vistas de CV
           </h1>
@@ -395,7 +459,7 @@ export function ViewBuilder() {
             Elige qué ítems y en qué orden entran en cada versión de tu perfil.
           </p>
         </div>
-        <button type="button" onClick={() => openCreateDrawer()} className="std-btn-primary">
+        <button type="button" onClick={() => leaveDraft(() => openCreateDrawer())} className="std-btn-primary">
           <Plus className="h-4 w-4" aria-hidden="true" />
           Nueva vista
         </button>
@@ -410,7 +474,9 @@ export function ViewBuilder() {
               key={view.id}
               type="button"
               aria-pressed={active}
-              onClick={() => setSelectedViewId(view.id)}
+              onClick={() => {
+                if (!active) leaveDraft(() => setSelectedViewId(view.id));
+              }}
               className={`inline-flex min-h-[2.5rem] items-center gap-2 rounded-[var(--radius-full)] px-4 text-sm font-semibold transition-colors ${
                 active
                   ? "bg-[var(--cta-bg)] text-[var(--cta-ink)]"
@@ -424,7 +490,7 @@ export function ViewBuilder() {
                 />
               )}
               <span>{view.display_name}</span>
-              <span className="font-mono text-xs opacity-65">{view.slug}</span>
+              <span className="font-mono text-xs">{view.slug}</span>
             </button>
           );
         })}
@@ -459,7 +525,7 @@ export function ViewBuilder() {
               </button>
               <button
                 type="button"
-                onClick={() => openCreateDrawer(activeView)}
+                onClick={() => leaveDraft(() => openCreateDrawer(activeView))}
                 className="std-btn-secondary"
               >
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
@@ -467,14 +533,17 @@ export function ViewBuilder() {
               </button>
               <button
                 type="button"
-                disabled={saveSelectionsMutation.isPending}
-                onClick={() => saveSelectionsMutation.mutate()}
+                disabled={!unsaved || saveSelectionsMutation.isPending}
+                onClick={() => saveSelectionsMutation.mutate(draftMap)}
                 className="std-btn-accent !min-h-[2.25rem] !px-4 !text-xs"
               >
                 <Save className="h-3.5 w-3.5" aria-hidden="true" />
                 Guardar selección
               </button>
             </div>
+            <p role="status" className="w-full text-xs font-medium text-[var(--warn)] empty:hidden">
+              {unsaved && "Tienes cambios sin guardar en esta vista."}
+            </p>
           </div>
 
           {/* Section tabs + skill filter */}
@@ -491,6 +560,7 @@ export function ViewBuilder() {
                   <button
                     key={type}
                     type="button"
+                    aria-pressed={active}
                     onClick={() => setActiveSection(type)}
                     className={`inline-flex min-h-[2.2rem] items-center gap-1.5 rounded-[var(--radius-full)] px-3 text-xs font-semibold transition-colors ${
                       active
@@ -500,7 +570,7 @@ export function ViewBuilder() {
                   >
                     <SectionIcon className="h-3.5 w-3.5" aria-hidden="true" />
                     <span>{SECTION_LABELS[type]}</span>
-                    <span className="font-mono opacity-75">
+                    <span className="font-mono">
                       {activeCount}/{items.length}
                     </span>
                   </button>
@@ -526,14 +596,14 @@ export function ViewBuilder() {
               <button
                 type="button"
                 onClick={() => setSectionVisibility(activeSection, true)}
-                className="text-xs font-medium text-[var(--accent)] hover:underline"
+                className="min-h-9 px-2 text-xs font-medium text-[var(--accent)] hover:underline"
               >
                 Todos
               </button>
               <button
                 type="button"
                 onClick={() => setSectionVisibility(activeSection, false)}
-                className="text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
+                className="min-h-9 px-2 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
               >
                 Ninguno
               </button>
@@ -555,7 +625,7 @@ export function ViewBuilder() {
                     className={`flex items-center justify-between gap-3 rounded-[0.75rem] border px-3.5 py-2.5 transition-colors ${
                       checked
                         ? "border-[var(--line)] bg-[var(--surface)]"
-                        : "border-transparent bg-[var(--surface-subtle)] opacity-65"
+                        : "border-transparent bg-[var(--surface-subtle)]"
                     }`}
                   >
                     <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
@@ -566,7 +636,11 @@ export function ViewBuilder() {
                         className="mt-1"
                       />
                       <div className="min-w-0">
-                        <p className="text-sm font-medium text-[var(--ink)]">{item.title}</p>
+                        <p
+                          className={`text-sm font-medium ${checked ? "text-[var(--ink)]" : "text-[var(--muted)]"}`}
+                        >
+                          {item.title}
+                        </p>
                         <p className="text-xs text-[var(--muted)]">{item.subtitle}</p>
                       </div>
                     </label>
@@ -611,13 +685,28 @@ export function ViewBuilder() {
               ? "Duplicar vista"
               : "Nueva vista"
         }
+        draft={JSON.stringify([
+          formSlug,
+          formDisplayName,
+          formHeadline,
+          formSummary,
+          formTemplate,
+          formIsDefault,
+        ])}
         onClose={() => setDrawerMode(null)}
-        footer={
+        footer={(requestClose) => (
           <>
             {drawerMode === "edit" && activeView && (
               <button
                 type="button"
-                onClick={() => deleteViewMutation.mutate(activeView.id)}
+                onClick={() =>
+                  setConfirmation({
+                    title: "¿Eliminar esta vista?",
+                    message: `Se borrará "${activeView.display_name}" con su selección. Los datos de tu perfil no cambian. No se puede deshacer.`,
+                    confirmLabel: "Eliminar",
+                    onConfirm: () => deleteViewMutation.mutate(activeView.id),
+                  })
+                }
                 className="std-btn-danger mr-auto"
               >
                 <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
@@ -626,7 +715,7 @@ export function ViewBuilder() {
             )}
             <button
               type="button"
-              onClick={() => setDrawerMode(null)}
+              onClick={requestClose}
               className="std-btn-secondary"
             >
               Cancelar
@@ -640,7 +729,7 @@ export function ViewBuilder() {
               Guardar
             </button>
           </>
-        }
+        )}
       >
         <div className="space-y-4">
           <div>
@@ -732,6 +821,7 @@ export function ViewBuilder() {
           </label>
         </div>
       </Drawer>
+      <ConfirmDialog request={confirmation} onClose={() => setConfirmation(null)} />
     </div>
   );
 }
