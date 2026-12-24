@@ -1,5 +1,5 @@
 import { X } from "lucide-react";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 
 interface DrawerProps {
   open: boolean;
@@ -18,6 +18,18 @@ export function Drawer({
   footer,
   children,
 }: DrawerProps) {
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.activeElement;
+    // A field with autoFocus inside the drawer keeps the focus.
+    if (!panelRef.current?.contains(previous)) panelRef.current?.focus();
+    return () => {
+      if (previous instanceof HTMLElement) previous.focus();
+    };
+  }, [open]);
+
   useEffect(() => {
     if (!open) return;
     const onKeyDown = (e: KeyboardEvent) => {
@@ -39,7 +51,11 @@ export function Drawer({
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex h-full w-full max-w-xl flex-col border-l border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] shadow-2xl">
+      <div
+        ref={panelRef}
+        tabIndex={-1}
+        className="flex h-full w-full max-w-xl flex-col border-l border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] shadow-2xl focus:outline-none"
+      >
         <div className="flex items-start justify-between gap-4 border-b border-[var(--line)] px-6 py-4">
           <div>
             <h2 className="text-base font-semibold text-[var(--ink)]">{title}</h2>
