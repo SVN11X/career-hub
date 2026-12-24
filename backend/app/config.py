@@ -27,6 +27,14 @@ class Settings(BaseSettings):
     ollama_model: str = "qwen3.5:4b"
     job_hunter_database_url: SecretStr | None = None
 
+    # Set only on the server that is reachable from the internet. See app/auth.py.
+    hosted: bool = False
+    public_url: str = ""
+    google_client_id: str = ""
+    google_client_secret: SecretStr = SecretStr("")
+    allowed_email: str = ""
+    session_secret: SecretStr = SecretStr("")
+
     model_config = SettingsConfigDict(
         env_file=(str(REPO_ROOT / ".env"), str(BACKEND_DIR / ".env")),
         env_file_encoding="utf-8",
@@ -35,7 +43,10 @@ class Settings(BaseSettings):
 
     @property
     def resolved_database_url(self) -> str:
-        """Resolve relative SQLite file paths against the backend directory."""
+        """Resolve relative SQLite paths against backend/ and name the PostgreSQL driver."""
+        for scheme in ("postgresql://", "postgres://"):
+            if self.database_url.startswith(scheme):
+                return "postgresql+psycopg://" + self.database_url[len(scheme) :]
         prefix = "sqlite:///"
         if not self.database_url.startswith(prefix):
             return self.database_url

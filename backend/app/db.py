@@ -21,23 +21,31 @@ def _ensure_sqlite_parent_dir(database_url: str) -> None:
 
 
 def create_db_engine(database_url: str | None = None) -> Engine:
-    """Create a SQLModel/SQLAlchemy engine with SQLite foreign keys enforced."""
+    """Create the engine for the local SQLite file or for PostgreSQL."""
     url = database_url or get_settings().resolved_database_url
     _ensure_sqlite_parent_dir(url)
     is_sqlite = url.startswith("sqlite:")
-    connect_args: dict[str, Any] = {"check_same_thread": False} if is_sqlite else {}
+    if not is_sqlite:
+        return create_engine(
+            url,
+            # Neon shares connections between clients, which breaks prepared statements.
+            connect_args={"prepare_threshold": None, "connect_timeout": 15},
+            # Neon closes idle connections when it suspends the database.
+            pool_pre_ping=True,
+            pool_size=2,
+        )
+    connect_args: dict[str, Any] = {"check_same_thread": False}
     engine = create_engine(url, echo=False, connect_args=connect_args)
 
-    if is_sqlite:
-        is_memory = ":memory:" in url
+    is_memory = ":memory:" in url
 
-        @event.listens_for(engine, "connect")
-        def _set_sqlite_pragmas(dbapi_connection: Any, _connection_record: Any) -> None:
-            cursor = dbapi_connection.cursor()
-            cursor.execute("PRAGMA foreign_keys=ON;")
-            if not is_memory:
-                cursor.execute("PRAGMA journal_mode=WAL;")
-            cursor.close()
+    @event.listens_for(engine, "connect")
+    def _set_sqlite_pragmas(dbapi_connection: Any, _connection_record: Any) -> None:
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON;")
+        if not is_memory:
+            cursor.execute("PRAGMA journal_mode=WAL;")
+        cursor.close()
 
     return engine
 
