@@ -20,6 +20,7 @@ import {
   UploadCloud,
 } from "lucide-react";
 import { useState } from "react";
+import { useSession } from "../api/session";
 import { api, ApiError } from "../api/client";
 import type { ChangeType, PublishMode, SnapshotDetail } from "../api/types";
 import { Badge } from "../components/Badge";
@@ -61,6 +62,7 @@ export function SyncCenter() {
   });
   const snapshotsQuery = useQuery({ queryKey: ["snapshots"], queryFn: api.listSnapshots });
 
+  const hosted = useSession().data?.hosted ?? false;
   const publishMutation = useMutation({
     mutationFn: (mode: PublishMode) =>
       api.publishSync({
@@ -185,15 +187,17 @@ export function SyncCenter() {
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
             </button>
-            <button
-              type="button"
-              disabled={!canPublish || publishMutation.isPending}
-              onClick={() => publishMutation.mutate("dry_run")}
-              className="std-btn-primary"
-            >
-              <FolderOutput className="h-4 w-4" aria-hidden="true" />
-              Exportar Local
-            </button>
+            {!hosted && (
+              <button
+                type="button"
+                disabled={!canPublish || publishMutation.isPending}
+                onClick={() => publishMutation.mutate("dry_run")}
+                className="std-btn-primary"
+              >
+                <FolderOutput className="h-4 w-4" aria-hidden="true" />
+                Exportar Local
+              </button>
+            )}
             <button
               type="button"
               disabled={!canPublish || !preview?.github_configured || publishMutation.isPending}

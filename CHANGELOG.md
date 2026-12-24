@@ -17,6 +17,7 @@ All notable changes to `career-hub` are documented in this file. The format foll
 
 ### Added
 - Profile link fields for Microsoft Learn, Kaggle, Hugging Face, ORCID and Google Scholar, under a collapsible "Más perfiles (opcional)" group in the bio drawer. The keys are shared with career-orchestrator and cv-generator (`docs/decisions/0002-profile-link-keys.md`).
+- career-hub can run on the internet and be installed on the phone, with a Google login for one account, the profile in PostgreSQL and reading without signal (`docs/cloud-setup.md`, `docs/decisions/0011-hosted-app-and-phone.md`).
 - An Ofertas screen with the openings of job-hunter: the best ones for today, a search with filters, the technologies most asked for and the follow up of applications. It needs `JOB_HUNTER_DATABASE_URL` in `.env` (`docs/decisions/0010-openings-from-job-hunter.md`).
 - Read-only MCP server (`python -m app.mcp_server`, stdio) that lets AI agents read the profile, views, quality warnings and the LinkedIn diff (`docs/decisions/0006-mcp-server.md`).
 

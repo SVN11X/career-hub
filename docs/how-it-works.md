@@ -30,6 +30,10 @@ flowchart LR
 
 The Ofertas screen (`frontend/src/pages/OpeningsBoard.tsx`) shows the openings that job-hunter collects and scores. `GET /api/openings` in `backend/app/api/openings.py` reads them from the PostgreSQL database of job-hunter through `backend/app/services/job_hunter_db.py`, and `backend/app/services/openings.py` works out the real age and whether an opening is possibly closed. The daily picks, the search and the technology counts are in `frontend/src/content/openings.ts`. The status buttons call `PUT /api/openings/{id}/status`, the only write. Nothing from this screen enters the profile. See `docs/decisions/0010-openings-from-job-hunter.md`.
 
+## Hosted app and phone
+
+With `HOSTED=true` the backend serves the app on the internet. `backend/app/auth.py` closes every API route except the health check and the session, and lets in one Google account. The phone installs the same app through `frontend/public/manifest.webmanifest`. `frontend/public/sw.js` keeps the last loaded data for reading without signal and never saves a change. Every device uses the database in `DATABASE_URL`, so a change shows on the others when they load again. `backend/scripts/copy_database.py` moves the data between SQLite and PostgreSQL and compares every row. Setup: `docs/cloud-setup.md`. Reasons: `docs/decisions/0011-hosted-app-and-phone.md`.
+
 ## Where to start reading
 
 - Backend entry point: `backend/app/main.py`

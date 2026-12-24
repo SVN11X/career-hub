@@ -121,7 +121,7 @@ make build-front   # tsc -b && vite build en frontend/
 
 | Variable | Obligatoria | Valor por defecto | Descripción |
 | --- | --- | --- | --- |
-| `DATABASE_URL` | No | `sqlite:///data/career.db` | URL SQLite relativa a `backend/` o absoluta. |
+| `DATABASE_URL` | No | `sqlite:///data/career.db` | URL SQLite relativa a `backend/` o absoluta, o la dirección `postgresql://` de tu perfil en la nube. |
 | `EXPORTS_DIR` | No | `exports` | Carpeta local relativa a `backend/` donde escribe el modo Dry-Run (`backend/exports/`). |
 | `CORS_ORIGINS` | No | `["http://localhost:5173","http://127.0.0.1:5173"]` | Lista JSON de orígenes permitidos por FastAPI. |
 | `GITHUB_TOKEN` | Solo modo `github` | *(vacío)* | Fine-Grained Personal Access Token de GitHub. |
@@ -129,7 +129,12 @@ make build-front   # tsc -b && vite build en frontend/
 | `ORCHESTRATOR_BRANCH` | No | `main` | Rama destino donde se crea el commit atómico. |
 | `GITHUB_API_BASE` | No | `https://api.github.com` | Base URL de la API REST de GitHub. |
 | `JOB_HUNTER_DATABASE_URL` | Solo pantalla Ofertas | *(vacío)* | Dirección PostgreSQL de `job-hunter` (el mismo valor de su secreto `DATABASE_URL`). Contiene una contraseña: guárdala solo en `.env`. No la pongas en `DATABASE_URL`, que es la base de tu perfil. |
+| `HOSTED`, `PUBLIC_URL`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `ALLOWED_EMAIL`, `SESSION_SECRET` | Solo en el servidor de internet | `HOSTED=false` | Acceso con Google para una sola cuenta. |
 | `VITE_API_BASE_URL` | No | `http://127.0.0.1:8000` | URL base consumida por el frontend (también soporta proxy `/api` en Vite). |
+
+## Usarla en el celular
+
+career-hub se puede publicar en internet, con acceso solo para tu cuenta de Google, e instalar en el celular como aplicación. Los pasos están en [`docs/cloud-setup.md`](docs/cloud-setup.md).
 
 ## Cómo generar un Fine-Grained PAT de GitHub con permisos mínimos
 

@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { Check, Loader2, Sparkles, X } from "lucide-react";
 import { useId } from "react";
 import { api, ApiError } from "../api/client";
+import { useSession } from "../api/session";
 
 interface AchievementWordingSuggestProps {
   actionText: string;
@@ -17,6 +18,7 @@ export function AchievementWordingSuggest({
   onApply,
 }: AchievementWordingSuggestProps) {
   const statusId = useId();
+  const hosted = useSession().data?.hosted ?? false;
   const mutation = useMutation({
     mutationFn: () =>
       api.suggestAchievementWording({
@@ -33,6 +35,9 @@ export function AchievementWordingSuggest({
       : mutation.error
         ? "No pude pedir la sugerencia. Revisa que el backend esté activo e inténtalo de nuevo."
         : null;
+
+  // The local model runs only on the owner's computer.
+  if (hosted) return null;
 
   return (
     <div className="space-y-3">

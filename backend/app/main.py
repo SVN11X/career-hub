@@ -20,31 +20,37 @@ from app.api import (
     sync,
     views,
 )
-from app.config import REPO_ROOT, get_settings
+from app.auth import install_login
+from app.config import REPO_ROOT, Settings, get_settings
 
 # Ensure standard web MIME types on Windows regardless of local registry overrides.
 mimetypes.add_type("text/css", ".css")
 mimetypes.add_type("application/javascript", ".js")
 mimetypes.add_type("image/svg+xml", ".svg")
+mimetypes.add_type("application/manifest+json", ".webmanifest")
 
 FRONTEND_DIST_DIR = REPO_ROOT / "frontend" / "dist"
 
 
-def create_app() -> FastAPI:
-    settings = get_settings()
+def create_app(settings: Settings | None = None) -> FastAPI:
+    settings = settings or get_settings()
     app = FastAPI(
         title="career-hub API",
         version="1.0.0",
         description="Local-first Single Source of Truth API for career profiles, CV target views, and deterministic JSON sync.",
+        openapi_url=None if settings.hosted else "/openapi.json",
     )
+    install_login(app, settings)
 
-    app.add_middleware(
-        CORSMiddleware,
-        allow_origins=settings.cors_origins,
-        allow_credentials=True,
-        allow_methods=["*"],
-        allow_headers=["*"],
-    )
+    # The hosted page and its API share one address, so no other site may call it.
+    if not settings.hosted:
+        app.add_middleware(
+            CORSMiddleware,
+            allow_origins=settings.cors_origins,
+            allow_credentials=True,
+            allow_methods=["*"],
+            allow_headers=["*"],
+        )
 
     app.include_router(profile.router)
     app.include_router(experiences.router)
@@ -77,7 +83,7 @@ def create_app() -> FastAPI:
 
         @app.get("/{full_path:path}", include_in_schema=False)
         def serve_spa(full_path: str) -> FileResponse:
-            if full_path.startswith(("api/", "docs", "redoc", "openapi.json")):
+            if full_path.startswith(("api/", "auth/", "docs", "redoc", "openapi.json")):
                 raise HTTPException(status_code=404, detail="Not found")
             candidate = (FRONTEND_DIST_DIR / full_path).resolve()
             if candidate.is_file() and FRONTEND_DIST_DIR.resolve() in candidate.parents:

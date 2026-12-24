@@ -144,6 +144,11 @@ def publish_profile(
     session: Session = Depends(get_session),
     settings: Settings = Depends(get_settings),
 ) -> PublishResponse:
+    if settings.hosted and payload.mode == "dry_run":
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="La exportación local solo funciona en el computador.",
+        )
     try:
         outcome = execute_publish(
             session,

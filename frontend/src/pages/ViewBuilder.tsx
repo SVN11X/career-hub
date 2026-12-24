@@ -20,6 +20,9 @@ import { Drawer } from "../components/Drawer";
 import { getSectionIcon } from "../components/icons";
 import { Toast, type ToastMessage } from "../components/Toast";
 
+// New data replaces the unsaved selection, so coming back to the window must not load it.
+const KEEP_DRAFT = { refetchOnWindowFocus: false } as const;
+
 interface CuratableItem {
   itemType: ViewItemType;
   itemId: string;
@@ -90,15 +93,16 @@ export function ViewBuilder() {
 
   const [draftMap, setDraftMap] = useState<Record<string, DraftEntry>>({});
 
-  const viewsQuery = useQuery({ queryKey: ["views"], queryFn: api.listViews });
-  const experiencesQuery = useQuery({ queryKey: ["experiences"], queryFn: api.listExperiences });
-  const projectsQuery = useQuery({ queryKey: ["projects"], queryFn: api.listProjects });
-  const educationQuery = useQuery({ queryKey: ["education"], queryFn: api.listEducation });
+  const viewsQuery = useQuery({ queryKey: ["views"], queryFn: api.listViews, ...KEEP_DRAFT });
+  const experiencesQuery = useQuery({ queryKey: ["experiences"], queryFn: api.listExperiences, ...KEEP_DRAFT });
+  const projectsQuery = useQuery({ queryKey: ["projects"], queryFn: api.listProjects, ...KEEP_DRAFT });
+  const educationQuery = useQuery({ queryKey: ["education"], queryFn: api.listEducation, ...KEEP_DRAFT });
   const certificationsQuery = useQuery({
     queryKey: ["certifications"],
     queryFn: api.listCertifications,
+    ...KEEP_DRAFT,
   });
-  const skillsQuery = useQuery({ queryKey: ["skills"], queryFn: api.listSkills });
+  const skillsQuery = useQuery({ queryKey: ["skills"], queryFn: api.listSkills, ...KEEP_DRAFT });
 
   const views = viewsQuery.data ?? [];
   const activeView: TargetView | undefined = useMemo(
