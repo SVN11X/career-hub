@@ -1,14 +1,14 @@
 # Put career-hub on the internet
 
-One container on Cloud Run serves the API and the app. The profile lives in PostgreSQL on Neon. The computer and the phone use that same database. Decision: `docs/decisions/0011-hosted-app-and-phone.md`.
+One container on Render serves the API and the app. The profile lives in PostgreSQL on Neon. The computer and the phone use that same database. Decision: `docs/decisions/0011-hosted-app-and-phone.md`.
 
 Nothing here runs by itself. The owner creates the accounts, the secrets and the deployment.
 
 ## 1. Move the profile to Neon
 
 1. Close career-hub (`make stop-app`).
-2. In the Neon project of job-hunter, create a second database named `career`. Use a separate one, so the two projects never share tables.
-3. In `.env`, set `DATABASE_URL` to the address of `career`.
+2. In Neon, create a database only for the profile, so it never shares tables with job-hunter.
+3. In `.env`, set `DATABASE_URL` to its address.
 4. Copy the data. The local file is only read, and the command compares every row before it saves.
 
 ```powershell
@@ -19,35 +19,34 @@ To go back, set `DATABASE_URL=sqlite:///data/career.db` again. Changes made in t
 
 ## 2. Create the Google login
 
-The address of the service is known before it exists: `https://career-hub-PROJECT_NUMBER.REGION.run.app`.
+It needs no billing account. The address of the app is `https://career-hub-svn11x.onrender.com`, from the name in `scripts/render.yaml`.
 
-1. In Google Cloud, open Google Auth Platform, choose External and leave it in Testing. Add your own email as a test user.
-2. Create an OAuth client of type Web application, with the redirect address `https://career-hub-PROJECT_NUMBER.REGION.run.app/auth/callback`.
+1. In [Google Auth Platform](https://console.cloud.google.com/auth/overview), choose External and leave it in Testing. Add your own email as a test user.
+2. In Clients, create one of type Web application, with this redirect address: `https://career-hub-svn11x.onrender.com/auth/callback`
+3. Keep the client id and the client secret for the next step.
 
-## 3. Create the secrets
+## 3. Publish it on Render
 
-In Secret Manager, create these four from the web console, so they never pass through the terminal history:
+1. Sign in at [Render](https://dashboard.render.com) with GitHub and give it access to this repository only.
+2. Choose New, Blueprint, and pick career-hub. In Blueprint Path write `scripts/render.yaml`.
+3. Fill in the values it asks for:
 
-| Secret | Value |
+| Name | Value |
 |---|---|
-| `career-hub-database-url` | Address of the `career` database |
-| `career-hub-openings-url` | `DATABASE_URL` of job-hunter |
-| `career-hub-google-secret` | Secret of the OAuth client |
-| `career-hub-session-secret` | A random text of 32 characters or more |
+| `DATABASE_URL` | The same one as in `.env` |
+| `JOB_HUNTER_DATABASE_URL` | Neon address of job-hunter |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From step 2 |
+| `ALLOWED_EMAIL` | The Google account that may enter |
 
-## 4. Deploy
+`SESSION_SECRET` is created by Render, and the public address is read from Render too.
 
-Run it in the repository folder, with your own values. Pick the region closest to the Neon database.
+## 4. Check it
 
-```powershell
-gcloud iam service-accounts create career-hub-app
-foreach ($s in "database-url","openings-url","google-secret","session-secret") { gcloud secrets add-iam-policy-binding "career-hub-$s" --member "serviceAccount:career-hub-app@PROJECT_ID.iam.gserviceaccount.com" --role roles/secretmanager.secretAccessor }
-gcloud run deploy career-hub --source . --region REGION --service-account "career-hub-app@PROJECT_ID.iam.gserviceaccount.com" --allow-unauthenticated --max-instances 1 --memory 512Mi --set-env-vars "PUBLIC_URL=https://career-hub-PROJECT_NUMBER.REGION.run.app,GOOGLE_CLIENT_ID=CLIENT_ID,ALLOWED_EMAIL=YOUR_EMAIL" --set-secrets "DATABASE_URL=career-hub-database-url:latest,JOB_HUNTER_DATABASE_URL=career-hub-openings-url:latest,GOOGLE_CLIENT_SECRET=career-hub-google-secret:latest,SESSION_SECRET=career-hub-session-secret:latest"
-```
+1. Open the address in a private window. It must show the login and no data.
+2. Open `/api/profile` there. It must answer "Inicia sesión para continuar."
+3. Sign in. If Google says `redirect_uri_mismatch`, Render gave the service another address. Copy it from the dashboard to the redirect address of step 2.
 
-`--allow-unauthenticated` lets the browser reach the login page. The app itself refuses every request for data without a session, and it does not start when a login setting is missing.
-
-Then check that `https://.../api/profile` answers 401 in a private window, and sign in.
+The free plan sleeps after 15 minutes without use and takes about one minute to wake up. A new version is published with Manual Deploy in the dashboard.
 
 ## 5. Install it on the phone
 
@@ -58,5 +57,5 @@ Then check that `https://.../api/profile` answers 401 in a private window, and s
 
 - Backup: `uv run --directory backend python scripts/copy_database.py backup` writes `backend/data/career.cloud-<date>.db`, which Git ignores.
 - After a change in `backend/migrations/`, run `make migrate` on the computer before deploying. With `DATABASE_URL` pointing to Neon it updates the cloud database.
-- To close every session, for example after losing the phone, add a new version of `career-hub-session-secret` and deploy again.
+- To close every session, for example after losing the phone, change `SESSION_SECRET` in Render, which restarts the app.
 - `GITHUB_TOKEN` is not on the server, so publishing to GitHub works from the computer.

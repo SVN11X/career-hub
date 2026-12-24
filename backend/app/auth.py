@@ -54,7 +54,7 @@ def install_login(app: FastAPI, settings: Settings) -> None:
     _require_complete(settings)
     owner = settings.allowed_email.strip().lower()
     secret = settings.session_secret.get_secret_value()
-    redirect_uri = settings.public_url.rstrip("/") + "/auth/callback"
+    redirect_uri = settings.site_url + "/auth/callback"
 
     def signed_in(request: Request) -> bool:
         claims = _read_token(request.cookies.get(SESSION_COOKIE), secret, "session")
@@ -184,7 +184,7 @@ def _require_complete(settings: Settings) -> None:
         )
         if not value.strip()
     ]
-    if not settings.public_url.startswith("https://"):
+    if not settings.site_url.startswith("https://"):
         missing.append("PUBLIC_URL (https)")
     if len(settings.session_secret.get_secret_value()) < MIN_SECRET_LENGTH:
         missing.append(f"SESSION_SECRET ({MIN_SECRET_LENGTH} characters or more)")

@@ -175,6 +175,11 @@ def test_hosted_app_does_not_start_half_configured(change: dict[str, Any]) -> No
         create_app(Settings(**(HOSTED | change)))
 
 
+def test_render_address_is_used_when_there_is_no_other() -> None:
+    settings = Settings(public_url="", render_external_url="https://hub.onrender.com")
+    assert settings.site_url == "https://hub.onrender.com"
+
+
 def test_local_app_has_no_login(api_client: TestClient) -> None:
     assert api_client.get("/api/session").json() == {"hosted": False, "email": None}
     assert api_client.get("/api/profile").status_code == 200

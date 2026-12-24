@@ -30,6 +30,8 @@ class Settings(BaseSettings):
     # Set only on the server that is reachable from the internet. See app/auth.py.
     hosted: bool = False
     public_url: str = ""
+    # Render sets this one by itself.
+    render_external_url: str = ""
     google_client_id: str = ""
     google_client_secret: SecretStr = SecretStr("")
     allowed_email: str = ""
@@ -40,6 +42,11 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore",
     )
+
+    @property
+    def site_url(self) -> str:
+        """Public address of the hosted app, without the last slash."""
+        return (self.public_url or self.render_external_url).rstrip("/")
 
     @property
     def resolved_database_url(self) -> str:
