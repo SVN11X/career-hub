@@ -22,6 +22,7 @@ import { getSectionIcon } from "../components/icons";
 import { LoadError } from "../components/LoadError";
 import { Toast, type ToastMessage } from "../components/Toast";
 import { useLeaveWarning } from "../components/useLeaveWarning";
+import { skillCategoryLabel } from "../content/skill-categories";
 import { mergeDraft, selectionKey } from "../content/view-draft";
 
 // New data replaces the unsaved selection, so coming back to the window must not load it.
@@ -43,7 +44,7 @@ interface DraftEntry {
 }
 
 const SECTION_LABELS: Record<ViewItemType, string> = {
-  experience: "Experiencias",
+  experience: "Cargos",
   achievement: "Logros",
   project: "Proyectos",
   education: "Educación",
@@ -78,11 +79,7 @@ function errorText(err: unknown): string {
   return "Error inesperado.";
 }
 
-interface ViewBuilderProps {
-  onUnsavedChange: (unsaved: boolean) => void;
-}
-
-export function ViewBuilder({ onUnsavedChange }: ViewBuilderProps) {
+export function ViewBuilder() {
   const queryClient = useQueryClient();
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [selectedViewId, setSelectedViewId] = useState<string | null>(null);
@@ -106,10 +103,6 @@ export function ViewBuilder({ onUnsavedChange }: ViewBuilderProps) {
 
   const unsaved = selectionKey(draftMap) !== selectionKey(savedDraft);
   useLeaveWarning(unsaved);
-  useEffect(() => {
-    onUnsavedChange(unsaved);
-    return () => onUnsavedChange(false);
-  }, [unsaved, onUnsavedChange]);
 
   const viewsQuery = useQuery({ queryKey: ["views"], queryFn: api.listViews, ...KEEP_DRAFT });
   const experiencesQuery = useQuery({ queryKey: ["experiences"], queryFn: api.listExperiences, ...KEEP_DRAFT });
@@ -201,7 +194,7 @@ export function ViewBuilder({ onUnsavedChange }: ViewBuilderProps) {
         itemType: "skill",
         itemId: s.id,
         title: s.name,
-        subtitle: `${s.category} · Nivel ${s.proficiency}/5`,
+        subtitle: `${skillCategoryLabel(s.category)} · Nivel ${s.proficiency}/5`,
         skillNames: [s.name, ...s.aliases],
       })),
     };

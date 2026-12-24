@@ -41,6 +41,10 @@ function changeLabel(changeType: ChangeType): string {
   return "Eliminado";
 }
 
+function modeLabel(mode: PublishMode): string {
+  return mode === "github" ? "GitHub" : "En este equipo";
+}
+
 function errorText(err: unknown): string {
   if (err instanceof ApiError) return err.detail;
   if (err instanceof Error) return err.message;
@@ -79,7 +83,7 @@ export function SyncCenter() {
       if (res.mode === "dry_run") {
         setToast({
           tone: "success",
-          text: `Dry-Run exportado en backend/exports/ (${res.snapshot.payload_hash.slice(0, 8)}).`,
+          text: `Exportado en este equipo, en backend/exports/ (${res.snapshot.payload_hash.slice(0, 8)}).`,
         });
       } else {
         setToast({
@@ -148,13 +152,13 @@ export function SyncCenter() {
             <div className="flex flex-wrap items-center gap-2.5">
               <h1 className="inline-flex items-center gap-2.5 text-[length:var(--text-xl)] font-bold text-[var(--ink)]">
                 <GitCompareArrows className="h-6 w-6 text-[var(--accent)]" aria-hidden="true" />
-                Sync
+                Publicar
               </h1>
               {diff.has_changes ? (
                 <Badge tone="warning">
                   <AlertCircle className="h-3 w-3" aria-hidden="true" />
                   {diff.is_initial_publish
-                    ? "Primer snapshot pendiente"
+                    ? "Primera publicación pendiente"
                     : `${diff.items.length} cambios`}
                 </Badge>
               ) : (
@@ -171,7 +175,7 @@ export function SyncCenter() {
             <p className="text-xs text-[var(--muted)]">
               {preview?.github_configured
                 ? `GitHub activo: ${preview.orchestrator_repo}@${preview.orchestrator_branch}`
-                : "Modo local Dry-Run activo (configura GITHUB_TOKEN y ORCHESTRATOR_REPO en .env para publicar en GitHub)."}
+                : "Solo puedes exportar en este equipo. Para publicar en GitHub, configura GITHUB_TOKEN y ORCHESTRATOR_REPO en .env."}
             </p>
           </div>
 
@@ -182,7 +186,7 @@ export function SyncCenter() {
                 void diffQuery.refetch();
                 void snapshotsQuery.refetch();
               }}
-              aria-label="Recalcular diff"
+              aria-label="Buscar cambios otra vez"
               className="std-btn-icon"
             >
               <RefreshCw className="h-4 w-4" aria-hidden="true" />
@@ -195,7 +199,7 @@ export function SyncCenter() {
                 className="std-btn-primary"
               >
                 <FolderOutput className="h-4 w-4" aria-hidden="true" />
-                Exportar Local
+                Exportar en este equipo
               </button>
             )}
             <button
@@ -327,7 +331,7 @@ export function SyncCenter() {
             ) : (
               <ChevronRight className="h-4 w-4 text-[var(--muted)]" aria-hidden="true" />
             )}
-            Detalle técnico del diff ({diff.items.length})
+            Detalle de los cambios ({diff.items.length})
           </span>
           <span className="text-xs text-[var(--muted)]">
             {showDiffDetails ? "Ocultar" : "Ver"}
@@ -362,11 +366,11 @@ export function SyncCenter() {
       <section className="std-card p-5">
         <h2 className="mb-3 inline-flex items-center gap-2 text-sm font-semibold text-[var(--ink)]">
           <History className="h-4 w-4 text-[var(--accent)]" aria-hidden="true" />
-          Historial de snapshots ({snapshots.length})
+          Historial de publicaciones ({snapshots.length})
         </h2>
         {snapshots.length === 0 ? (
           <p className="text-xs text-[var(--muted)]">
-            Sin snapshots todavía. Usa &ldquo;Exportar Local&rdquo; para guardar el primero.
+            Todavía no hay publicaciones. La primera quedará guardada aquí.
           </p>
         ) : (
           <div className="divide-y divide-[var(--line)]/60">
@@ -385,7 +389,7 @@ export function SyncCenter() {
                     ) : (
                       <HardDrive className="h-3 w-3" aria-hidden="true" />
                     )}
-                    {snap.mode}
+                    {modeLabel(snap.mode)}
                   </Badge>
                   <span className="font-mono text-[var(--ink)]">
                     #{snap.payload_hash.slice(0, 10)}
@@ -415,8 +419,8 @@ export function SyncCenter() {
         open={inspectedSnapshot !== null}
         title={
           inspectedSnapshot
-            ? `Snapshot #${inspectedSnapshot.payload_hash.slice(0, 10)} (${inspectedSnapshot.mode})`
-            : "Snapshot"
+            ? `Publicación #${inspectedSnapshot.payload_hash.slice(0, 10)} (${modeLabel(inspectedSnapshot.mode)})`
+            : "Publicación"
         }
         onClose={() => setInspectedSnapshot(null)}
         wide

@@ -4,6 +4,11 @@ All notable changes to `career-hub` are documented in this file. The format foll
 
 ## [Unreleased]
 
+### Changed
+- Perfil shows its six sections in one row of tabs, one at a time. Achievements use the full width, with their actions below.
+- Every screen and section has its own address, so reload, bookmarks and the Back button work. Leaving a changed form this way asks first.
+- The app uses Spanish names throughout: Sync is now Publicar, and the themes are Claro, Papel and Oscuro.
+
 ### Added
 - Deleting asks first and says what else goes with it. Closing a changed form, leaving a CV view with an unsaved selection or closing the page also asks.
 - Perfil, Vistas, Vista Previa and Sync show a load error with a retry button. Perfil no longer looks empty when the server fails.

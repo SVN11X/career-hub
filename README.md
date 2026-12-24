@@ -158,7 +158,7 @@ ORCHESTRATOR_REPO=tu-usuario/career-orchestrator
 ORCHESTRATOR_BRANCH=main
 ```
 
-> **Modo Dry-Run sin credenciales:** si dejas `GITHUB_TOKEN` vacío, puedes usar el botón **Exportar Local (Dry-Run)** en el Centro de Sync. Escribirá `backend/exports/data/profile.json` y `backend/exports/outputs/linkedin_sync.md` y guardará el snapshot con `mode="dry_run"` para calcular diffs reales en futuras ediciones.
+> **Modo Dry-Run sin credenciales:** si dejas `GITHUB_TOKEN` vacío, puedes usar el botón **Exportar en este equipo** (Dry-Run) en la pantalla Publicar. Escribirá `backend/exports/data/profile.json` y `backend/exports/outputs/linkedin_sync.md` y guardará el snapshot con `mode="dry_run"` para calcular diffs reales en futuras ediciones.
 
 ## Contrato Determinista y Flujo de Sincronización
 

@@ -11,9 +11,9 @@ function readInitialTheme(): ThemeChoice {
 }
 
 const SWATCHES: { value: ThemeChoice; label: string; dot: string }[] = [
-  { value: "light", label: "Light", dot: "#ffffff" },
-  { value: "paper", label: "Paper", dot: "#ebe6d5" },
-  { value: "dark", label: "Dark", dot: "#151516" },
+  { value: "light", label: "Claro", dot: "#ffffff" },
+  { value: "paper", label: "Papel", dot: "#ebe6d5" },
+  { value: "dark", label: "Oscuro", dot: "#151516" },
 ];
 
 export function ThemeToggle() {
@@ -50,7 +50,7 @@ export function ThemeToggle() {
               style={{ backgroundColor: opt.dot }}
               aria-hidden="true"
             />
-            <span className="hidden sm:inline">{opt.label}</span>
+            <span className="hidden lg:inline">{opt.label}</span>
           </button>
         );
       })}
