@@ -7,7 +7,7 @@ All notable changes to `career-hub` are documented in this file. The format foll
 ### Added
 - Deleting asks first and says what else goes with it. Closing a changed form, leaving a CV view with an unsaved selection or closing the page also asks.
 - Perfil, Vistas, Vista Previa and Sync show a load error with a retry button. Perfil no longer looks empty when the server fails.
-- Period dates accept only `YYYY`, `YYYY-MM` or `YYYY-MM-DD` in the experience, education and certification forms.
+- Period dates accept only `YYYY`, `YYYY-MM` or `YYYY-MM-DD` in the experience, education and certification forms, and the API answers 422 to any other text. A stored date with another format stays as it is until its record is edited.
 - Dialogs keep the keyboard focus inside and cover the whole page, notices stay in sight, and the text contrast, titles and pressed states that failed the review are fixed.
 - Optional "Sugerir redacción (modelo local)" button in the achievement drawer. A local Ollama model proposes clearer wording, answers that add numbers are discarded, and nothing is saved until the owner uses the suggestion and presses Guardar (`docs/decisions/0007-local-model-suggestions.md`).
 - Adopted `SVN11X/standards` repository layout, `.standard.yml`, generated `AGENTS.md`/`CLAUDE.md`, `DESIGN.md`, `docs/goals.md`, `docs/how-it-works.md`, `docs/glossary.md`, and `docs/decisions/0001-performance-budget.md`.

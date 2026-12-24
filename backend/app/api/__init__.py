@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from collections import defaultdict
 
 from fastapi import HTTPException, status
@@ -13,6 +14,9 @@ from app.models import (
     Skill,
     generate_id,
 )
+
+# LinkedIn exports some periods with the year only, so a year alone is valid.
+PERIOD_DATE_RE = re.compile(r"\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?", re.ASCII)
 
 
 class SkillBrief(BaseModel):
@@ -178,6 +182,21 @@ def build_achievement_read(
         achieved_on=ach.achieved_on,
         skills=skills_by_ach.get(ach.id, []),
     )
+
+
+def period_date(value: str) -> str:
+    """The date of a period without outer spaces. Raises 422 when the format is wrong."""
+    text = value.strip()
+    if not PERIOD_DATE_RE.fullmatch(text):
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY,
+            detail=f"Fecha inválida '{text}'. Usa el formato AAAA-MM, por ejemplo 2024-07.",
+        )
+    return text
+
+
+def optional_period_date(value: str | None) -> str | None:
+    return period_date(value) if value and value.strip() else None
 
 
 def validate_skill_category(category: str) -> str:

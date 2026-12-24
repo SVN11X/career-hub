@@ -4,6 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
+from app.api import optional_period_date, period_date
 from app.db import get_session
 from app.models import Education, delete_education_cascade, generate_id
 from app.services.exporter import ensure_default_profile
@@ -82,8 +83,8 @@ def create_education(
         institution=payload.institution.strip(),
         degree=payload.degree.strip(),
         field_of_study=payload.field_of_study.strip(),
-        start_date=payload.start_date.strip(),
-        end_date=payload.end_date.strip() if payload.end_date else None,
+        start_date=period_date(payload.start_date),
+        end_date=optional_period_date(payload.end_date),
         thesis_title=payload.thesis_title.strip() if payload.thesis_title else None,
         honors=payload.honors.strip() if payload.honors else None,
     )
@@ -108,8 +109,8 @@ def update_education(
     ed.institution = payload.institution.strip()
     ed.degree = payload.degree.strip()
     ed.field_of_study = payload.field_of_study.strip()
-    ed.start_date = payload.start_date.strip()
-    ed.end_date = payload.end_date.strip() if payload.end_date else None
+    ed.start_date = period_date(payload.start_date)
+    ed.end_date = optional_period_date(payload.end_date)
     ed.thesis_title = payload.thesis_title.strip() if payload.thesis_title else None
     ed.honors = payload.honors.strip() if payload.honors else None
     session.add(ed)

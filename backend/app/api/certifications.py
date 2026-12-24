@@ -6,7 +6,13 @@ from fastapi import APIRouter, Depends, HTTPException, Response, status
 from pydantic import BaseModel, Field
 from sqlmodel import Session, select
 
-from app.api import SkillBrief, load_skills_map, sync_item_skills
+from app.api import (
+    SkillBrief,
+    load_skills_map,
+    optional_period_date,
+    period_date,
+    sync_item_skills,
+)
 from app.db import get_session
 from app.models import (
     VALID_CERT_STATUSES,
@@ -104,8 +110,8 @@ def create_certification(
         profile_id=profile.id,
         name=payload.name.strip(),
         issuer=payload.issuer.strip(),
-        issue_date=payload.issue_date.strip(),
-        expiry_date=payload.expiry_date.strip() if payload.expiry_date else None,
+        issue_date=period_date(payload.issue_date),
+        expiry_date=optional_period_date(payload.expiry_date),
         credential_id=payload.credential_id.strip() if payload.credential_id else None,
         credential_url=payload.credential_url.strip() if payload.credential_url else None,
         status=payload.status,
@@ -141,8 +147,8 @@ def update_certification(
 
     cert.name = payload.name.strip()
     cert.issuer = payload.issuer.strip()
-    cert.issue_date = payload.issue_date.strip()
-    cert.expiry_date = payload.expiry_date.strip() if payload.expiry_date else None
+    cert.issue_date = period_date(payload.issue_date)
+    cert.expiry_date = optional_period_date(payload.expiry_date)
     cert.credential_id = payload.credential_id.strip() if payload.credential_id else None
     cert.credential_url = payload.credential_url.strip() if payload.credential_url else None
     cert.status = payload.status

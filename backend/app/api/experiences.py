@@ -13,6 +13,8 @@ from app.api import (
     build_achievement_read,
     get_skills_for_item,
     load_skills_map,
+    optional_period_date,
+    period_date,
     sync_item_skills,
 )
 from app.db import get_session
@@ -147,10 +149,8 @@ def create_experience(
         role_title=payload.role_title.strip(),
         employment_type=payload.employment_type.strip() or "full_time",
         location=payload.location.strip(),
-        start_date=payload.start_date.strip(),
-        end_date=None
-        if payload.is_current
-        else (payload.end_date.strip() if payload.end_date else None),
+        start_date=period_date(payload.start_date),
+        end_date=None if payload.is_current else optional_period_date(payload.end_date),
         is_current=payload.is_current,
         short_context=payload.short_context.strip(),
     )
@@ -188,11 +188,9 @@ def update_experience(
     exp.role_title = payload.role_title.strip()
     exp.employment_type = payload.employment_type.strip() or "full_time"
     exp.location = payload.location.strip()
-    exp.start_date = payload.start_date.strip()
+    exp.start_date = period_date(payload.start_date)
     exp.is_current = payload.is_current
-    exp.end_date = (
-        None if payload.is_current else (payload.end_date.strip() if payload.end_date else None)
-    )
+    exp.end_date = None if payload.is_current else optional_period_date(payload.end_date)
     exp.short_context = payload.short_context.strip()
     session.add(exp)
     session.commit()
