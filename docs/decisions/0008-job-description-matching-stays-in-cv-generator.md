@@ -1,6 +1,6 @@
 # 0008. Job description matching stays in cv-generator
 
-- Status: accepted
+- Status: accepted. The rule about downstream repositories was removed by 0010
 - Date: 2026-12-21
 - Proposed by: Claude Code
 - Accepted by: owner, in the Claude Code session of 2026-12-21 ("haz tu lo pendiente")
