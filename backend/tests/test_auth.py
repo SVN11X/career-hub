@@ -87,6 +87,8 @@ def _start(client: TestClient) -> dict[str, str]:
     response = client.get("/auth/login")
     query = parse_qs(urlparse(response.headers["location"]).query)
     assert query["redirect_uri"] == ["https://hub.example.com/auth/callback"]
+    # Anyone can open this route, so it must not name the owner.
+    assert OWNER not in str(query) + response.text
     cookie = response.headers["set-cookie"]
     assert "HttpOnly" in cookie and "Secure" in cookie and "SameSite=lax" in cookie
     return {name: values[0] for name, values in query.items()}

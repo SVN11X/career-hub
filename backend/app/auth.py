@@ -91,7 +91,6 @@ def install_login(app: FastAPI, settings: Settings) -> None:
                 "nonce": nonce,
                 "code_challenge": base64.urlsafe_b64encode(digest).rstrip(b"=").decode(),
                 "code_challenge_method": "S256",
-                "login_hint": owner,
             }
         )
         response = RedirectResponse(f"{AUTHORIZE_URL}?{query}", status_code=303)
