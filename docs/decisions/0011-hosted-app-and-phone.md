@@ -1,6 +1,6 @@
 # 0011. A hosted app, installable on the phone
 
-- Status: accepted
+- Status: accepted. 0016 supersedes who publishes each version.
 - Date: 2026-12-24
 - Proposed by: Claude Code
 - Accepted by: owner, in the Claude Code session of 2026-12-24 ("sigue con el plan B")
