@@ -33,6 +33,8 @@ const CV_STYLES: Record<string, CvStyle> = {
   },
   moderncv: { label: "Moderno (A4)", use: "Postulaciones en Europa." },
   sb2nov: { label: "Compacto", use: "Cuando necesitas más contenido en menos espacio." },
+  engineeringclassic: { label: "Ejecutivo", use: "Jefaturas y empresas tradicionales." },
+  opal: { label: "Minimalista", use: "Startups y equipos de diseño o producto." },
 };
 
 export function cvStyle(template: string): CvStyle {
