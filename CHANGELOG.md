@@ -44,6 +44,7 @@ All notable changes to `career-hub` are documented in this file. The format foll
 - Every form label in the profile editor and the view builder is now tied to its field with `htmlFor` and `id`, so screen readers announce the field name.
 - The backend is formatted with `ruff format` (formatting only, the syntax trees are identical), and `make lint` now runs `ruff format --check`.
 - The bio drawer keeps link keys it does not show, so saving never drops a stored link. Link pills and the CV preview show readable names instead of raw keys, and every link field has an associated label.
+- Ofertas no longer shows a LinkedIn opening as possibly closed after 2 days, because job-hunter sees each one only once. It does after 21 days.
 - `linkedin_sync.md` no longer uses em dashes. An achievement joins its action and impact with a period, a project reads `Name: tagline`, and certifications and education use commas.
 - The quality warning for an invalid profile link names the URL and no longer shows the internal link key.
 
