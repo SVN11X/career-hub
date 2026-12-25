@@ -42,6 +42,7 @@ class Profile(SQLModel, table=True):
     email: str = Field(default="")
     phone: str = Field(default="")
     links_json: str = Field(default="{}")
+    languages_json: str = Field(default="[]", sa_column_kwargs={"server_default": "[]"})
     updated_at: datetime = Field(default_factory=utc_now)
 
     def get_links(self) -> dict[str, str]:
@@ -58,6 +59,12 @@ class Profile(SQLModel, table=True):
             str(k): str(v).strip() for k, v in links.items() if v is not None and str(v).strip()
         }
         self.links_json = json.dumps(cleaned, sort_keys=True, ensure_ascii=False)
+
+    def get_languages(self) -> list[dict[str, str]]:
+        return json.loads(self.languages_json)
+
+    def set_languages(self, languages: list[dict[str, str]]) -> None:
+        self.languages_json = json.dumps(languages, ensure_ascii=False)
 
 
 class Experience(SQLModel, table=True):

@@ -8,6 +8,7 @@
 - **MCP server:** A local, read-only program (`backend/app/mcp_server.py`) that speaks the Model Context Protocol over stdio, so an AI agent can read the profile, views, quality warnings and LinkedIn diff. It writes and publishes nothing.
 - **View Selection (`view_selections`):** A mapping row linking a `TargetView` to a specific entity (`experience`, `achievement`, `project`, `education`, `certification`, or `skill`) with `sort_order` and `is_visible`.
 - **ItemSkill (`item_skills`):** A polymorphic join linking an achievement, project, or certification to an entry in the `skills` catalog.
+- **Language (idioma, `identity.languages`):** A spoken language and its level, `native` or a CEFR level from `A1` to `C2`. Programming languages are skills.
 - **Achievement date (`achieved_on`):** Optional `YYYY-MM` or `YYYY-MM-DD` text on an achievement that says when it happened. It is in the contract only when set, and it never appears in LinkedIn blocks.
 - **Publish Snapshot (`publish_snapshots`):** An immutable audit record storing the serialized JSON, its content SHA-256 hash (excluding `generated_at`), the generated `linkedin_sync.md`, the publish mode (`dry_run` or `github`), and any resulting GitHub commit SHA.
 - **Dry-Run:** Local-only export mode that writes `backend/exports/data/profile.json` and `backend/exports/outputs/linkedin_sync.md` and records a snapshot without calling the GitHub API.

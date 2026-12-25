@@ -168,6 +168,10 @@ def build_json_resume(
             for c in certifications
         ],
         "skills": [_skill_entry(s) for s in skills],
+        "languages": [
+            {"language": lang.name, "fluency": "Native" if lang.level == "native" else lang.level}
+            for lang in identity.languages
+        ],
         "meta": {"version": "v1.0.0"},
     }
     return _prune(document)

@@ -6,6 +6,7 @@ import {
   CheckCircle2,
   ExternalLink,
   FileText,
+  Languages,
   Link2,
   Mail,
   MapPin,
@@ -28,6 +29,8 @@ import type {
   CertificationStatus,
   Education,
   Experience,
+  LanguageLevel,
+  ProfileLanguage,
   Project,
   ProjectStatus,
   Skill,
@@ -49,6 +52,7 @@ import {
   LOG_ACHIEVEMENT_DISABLED_HINT,
   pickCurrentExperience,
 } from "../content/achievement-dates";
+import { cleanLanguages, LANGUAGE_LEVELS, languageText } from "../content/languages";
 import { isValidPeriodDate } from "../content/period-dates";
 import {
   isValidLinkUrl,
@@ -217,6 +221,7 @@ export function ProfileEditor({ section }: { section: ProfileSection }) {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [links, setLinks] = useState<Record<string, string>>({});
+  const [languages, setLanguages] = useState<ProfileLanguage[]>([]);
   const [showMoreLinks, setShowMoreLinks] = useState(false);
   const [invalidLinks, setInvalidLinks] = useState<string[]>([]);
 
@@ -276,6 +281,7 @@ export function ProfileEditor({ section }: { section: ProfileSection }) {
     setEmail(profile?.email ?? "");
     setPhone(profile?.phone ?? "");
     setLinks({ ...(profile?.links ?? {}) });
+    setLanguages(profile?.languages ?? []);
     setInvalidLinks([]);
     setShowMoreLinks(MORE_LINK_FIELDS.some((field) => profile?.links[field.key]));
     setDrawer({ kind: "bio" });
@@ -366,6 +372,7 @@ export function ProfileEditor({ section }: { section: ProfileSection }) {
             .map(([key, url]) => [key, url.trim()])
             .filter(([, url]) => url),
         ),
+        languages: cleanLanguages(languages),
       }),
     onSuccess: () => {
       setDrawer(null);
@@ -976,6 +983,14 @@ export function ProfileEditor({ section }: { section: ProfileSection }) {
             </dd>
 
             <dt className="inline-flex items-center gap-1.5 sm:justify-end">
+              <Languages className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
+              Idiomas
+            </dt>
+            <dd className="text-[var(--muted)]">
+              {profile?.languages?.map(languageText).join(", ") || "—"}
+            </dd>
+
+            <dt className="inline-flex items-center gap-1.5 sm:justify-end">
               <FileText className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
               Extracto
             </dt>
@@ -1192,6 +1207,7 @@ export function ProfileEditor({ section }: { section: ProfileSection }) {
           email,
           phone,
           links,
+          languages,
         ])}
         onClose={() => setDrawer(null)}
         footer={(requestClose) => (
@@ -1293,6 +1309,64 @@ export function ProfileEditor({ section }: { section: ProfileSection }) {
                 {MORE_LINK_FIELDS.map(renderLinkField)}
               </div>
             </details>
+          </fieldset>
+          <fieldset className="space-y-3">
+            <legend className="text-sm font-semibold text-[var(--ink)]">Idiomas</legend>
+            {languages.map((language, index) => {
+              const update = (change: Partial<ProfileLanguage>) =>
+                setLanguages((rows) =>
+                  rows.map((row, i) => (i === index ? { ...row, ...change } : row)),
+                );
+              return (
+                <div key={index} className="flex flex-wrap items-end gap-3">
+                  <div className="min-w-32 flex-1">
+                    <label htmlFor={`pe-bio-idioma-${index}`} className="mb-1 block text-xs font-medium text-[var(--muted)]">
+                      Idioma {index + 1}
+                    </label>
+                    <input
+                      id={`pe-bio-idioma-${index}`}
+                      type="text"
+                      value={language.name}
+                      onChange={(e) => update({ name: e.target.value })}
+                      className="std-input"
+                    />
+                  </div>
+                  <div className="min-w-32 flex-1">
+                    <label htmlFor={`pe-bio-nivel-${index}`} className="mb-1 block text-xs font-medium text-[var(--muted)]">
+                      Nivel <span className="sr-only">del idioma {index + 1}</span>
+                    </label>
+                    <select
+                      id={`pe-bio-nivel-${index}`}
+                      value={language.level}
+                      onChange={(e) => update({ level: e.target.value as LanguageLevel })}
+                      className="std-input"
+                    >
+                      {LANGUAGE_LEVELS.map(({ value, label }) => (
+                        <option key={value} value={value}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label={`Quitar ${language.name || `idioma ${index + 1}`}`}
+                    onClick={() => setLanguages((rows) => rows.filter((_, i) => i !== index))}
+                    className="std-btn-secondary !min-h-[var(--target-min)]"
+                  >
+                    <Trash2 className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => setLanguages((rows) => [...rows, { name: "", level: "B1" }])}
+              className="std-btn-secondary !min-h-[var(--target-min)]"
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Agregar idioma
+            </button>
           </fieldset>
         </div>
       </Drawer>

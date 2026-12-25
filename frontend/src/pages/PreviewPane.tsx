@@ -13,6 +13,7 @@ import {
   FolderGit2,
   GraduationCap,
   Hash,
+  Languages,
   Loader2,
   Mail,
   MapPin,
@@ -29,6 +30,7 @@ import { Drawer } from "../components/Drawer";
 import { getLinkIcon, getSkillCategoryIcon } from "../components/icons";
 import { LoadError } from "../components/LoadError";
 import { hideFreeCertifications } from "../content/certification-cost";
+import { languageText } from "../content/languages";
 import { profileLinkLabel } from "../content/profile-links";
 import { isWholeProfile, viewItems } from "../content/view-items";
 
@@ -419,6 +421,18 @@ export function PreviewPane() {
                   );
                 })}
               </div>
+            </section>
+          )}
+
+          {contract.identity.languages && (
+            <section className="space-y-2">
+              <h2 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-[var(--muted)]">
+                <Languages className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+                Idiomas
+              </h2>
+              <p className="text-sm text-[var(--ink)]">
+                {contract.identity.languages.map(languageText).join(", ")}
+              </p>
             </section>
           )}
         </article>
