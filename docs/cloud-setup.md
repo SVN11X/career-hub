@@ -2,7 +2,7 @@
 
 One container on Render serves the API and the app. The profile lives in PostgreSQL on Neon. The computer and the phone use that same database. Decision: `docs/decisions/0011-hosted-app-and-phone.md`.
 
-Nothing here runs by itself. The owner creates the accounts, the secrets and the deployment.
+The owner creates the accounts, the secrets and the first deployment. After that, Render publishes each change of `main` (`docs/decisions/0016-automatic-deploy.md`).
 
 ## 1. Move the profile to Neon
 
@@ -58,7 +58,9 @@ When it expires, the tab says that GitHub rejected it. Repeat these steps.
 2. Open `/api/profile` there. It must answer "Inicia sesión para continuar."
 3. Sign in. If Google says `redirect_uri_mismatch`, Render gave the service another address. Copy it from the dashboard to the redirect address of step 2.
 
-The free plan sleeps after 15 minutes without use and takes about one minute to wake up. A new version is published with Manual Deploy in the dashboard.
+The free plan sleeps after 15 minutes without use and takes about one minute to wake up. Render publishes a new version when a commit of `main` passes every GitHub check. If a check fails, the previous version keeps running. Manual Deploy in the dashboard publishes without waiting.
+
+This setting is in `scripts/render.yaml`. Render applies a change of that file by itself unless Auto Sync is off in the settings of the Blueprint. In that case, use Manual sync there.
 
 ## 5. Install it on the phone
 
@@ -68,6 +70,6 @@ The free plan sleeps after 15 minutes without use and takes about one minute to 
 ## Keep it running
 
 - Backup: `uv run --directory backend python scripts/copy_database.py backup` writes `backend/data/career.cloud-<date>.db`, which Git ignores.
-- After a change in `backend/migrations/`, run `make migrate` on the computer before deploying. With `DATABASE_URL` pointing to Neon it updates the cloud database.
+- When a pull request changes `backend/migrations/`, run `make migrate` from its branch on the computer before merging it, because the merge publishes the new version. With `DATABASE_URL` pointing to Neon it updates the cloud database.
 - To close every session, for example after losing the phone, change `SESSION_SECRET` in Render, which restarts the app.
 - `GITHUB_TOKEN` is not on the server, so publishing to GitHub works from the computer.

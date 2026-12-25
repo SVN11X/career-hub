@@ -8,8 +8,8 @@ services:
     region: ohio
     branch: main
     healthCheckPath: /api/health
-    # Only the owner publishes, from the Render dashboard.
-    autoDeployTrigger: "off"
+    # Render publishes a commit of main when its GitHub checks pass.
+    autoDeployTrigger: checksPass
     envVars:
       - key: DATABASE_URL
         sync: false
