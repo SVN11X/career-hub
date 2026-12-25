@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi.testclient import TestClient
 from sqlmodel import Session
 
+from app.contracts.profile_v1 import ViewIncludeByTypeV1
 from app.services.exporter import compile_profile_contract
 from app.services.json_resume import (
     JSON_RESUME_SCHEMA_URL,
@@ -64,6 +65,29 @@ def test_view_applies_headline_summary_and_selection(db_session: Session) -> Non
         by_type.achievements
     )
     assert shown <= len(allowed)
+
+
+def test_view_without_selection_has_every_active_item(db_session: Session) -> None:
+    contract = _contract(db_session)
+    view = contract.views["data-ai"].model_copy(
+        update={"include_ids": [], "include_ids_by_type": ViewIncludeByTypeV1()}
+    )
+    archived = contract.projects[0].model_copy(update={"id": "old", "status": "archived"})
+    expired = contract.certifications[0].model_copy(update={"id": "old", "status": "expired"})
+    whole = contract.model_copy(
+        update={
+            "views": {"data-ai": view},
+            "projects": [*contract.projects, archived],
+            "certifications": [*contract.certifications, expired],
+        }
+    )
+
+    doc = build_json_resume(whole, "data-ai")
+
+    assert len(doc["work"]) == len(contract.experiences)
+    assert len(doc["skills"]) == len(contract.skills_catalog)
+    assert len(doc["projects"]) == len(contract.projects)
+    assert len(doc["certificates"]) == len(contract.certifications)
 
 
 def test_empty_fields_are_left_out(db_session: Session) -> None:

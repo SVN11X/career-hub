@@ -537,6 +537,12 @@ export function ViewBuilder() {
             <p role="status" className="w-full text-xs font-medium text-[var(--warn)] empty:hidden">
               {unsaved && "Tienes cambios sin guardar en esta vista."}
             </p>
+            {!Object.values(draftMap).some((entry) => entry.is_visible) && (
+              <p className="w-full text-sm text-[var(--ink)]">
+                Sin ítems marcados, esta vista incluye todo tu perfil activo, también lo que agregues
+                después. Marca ítems solo si quieres limitarla.
+              </p>
+            )}
           </div>
 
           {/* Section tabs + skill filter */}

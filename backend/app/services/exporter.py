@@ -536,7 +536,8 @@ def compute_quality_warnings(
             )
 
     active_view = contract.views.get(view_slug) if view_slug else None
-    included_set = set(active_view.include_ids) if active_view is not None else None
+    # A view without a selection means the whole profile, as in cv-generator.
+    included_set = set(active_view.include_ids) if active_view and active_view.include_ids else None
 
     for exp in contract.experiences:
         if included_set is not None and exp.id not in included_set:

@@ -4,7 +4,7 @@
 - **Ollama:** A program that runs language models on the owner's machine. career-hub calls it on a loopback address to suggest clearer achievement wording, so no career data goes to an outside service.
 - **ProfileContractV1:** The strict Pydantic v2 export schema (`schema_version = "1.0.0"`) written to `data/profile.json`.
 - **JSON Resume:** An open resume format (version 1.0.0) that other resume tools and themes read. `career-hub` can export the profile or one view in it. It is an extra file and never part of the GitHub publish.
-- **Target View (`target_views`):** A named CV variant identified by a unique `slug` (for example `default` or `it-ot-ai`) with optional headline/summary overrides and an ordered list of visible item IDs.
+- **Target View (`target_views`):** A named CV variant identified by a unique `slug` (for example `default` or `it-ot-ai`) with optional headline/summary overrides and an ordered list of visible item IDs. Without any visible item it means the whole active profile.
 - **MCP server:** A local, read-only program (`backend/app/mcp_server.py`) that speaks the Model Context Protocol over stdio, so an AI agent can read the profile, views, quality warnings and LinkedIn diff. It writes and publishes nothing.
 - **View Selection (`view_selections`):** A mapping row linking a `TargetView` to a specific entity (`experience`, `achievement`, `project`, `education`, `certification`, or `skill`) with `sort_order` and `is_visible`.
 - **ItemSkill (`item_skills`):** A polymorphic join linking an achievement, project, or certification to an entry in the `skills` catalog.

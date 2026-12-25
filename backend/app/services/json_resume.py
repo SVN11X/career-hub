@@ -98,20 +98,21 @@ def build_json_resume(
     """
     identity = contract.identity
     view = contract.views[view_slug] if view_slug else None
+    headline = (view and view.custom_headline) or identity.default_headline
+    summary = (view and view.custom_summary) or identity.summary
 
-    if view is None:
-        headline = identity.default_headline
-        summary = identity.summary
+    # A view without a selection means the whole profile, as in cv-generator.
+    if view is None or not view.include_ids:
         experiences = contract.experiences
-        projects = contract.projects
+        projects = [p for p in contract.projects if view is None or p.status != "archived"]
         education = contract.education
-        certifications = contract.certifications
+        certifications = [
+            c for c in contract.certifications if view is None or c.status != "expired"
+        ]
         skills = contract.skills_catalog
         achievement_ids: list[str] | None = None
     else:
         by_type = view.include_ids_by_type
-        headline = view.custom_headline or identity.default_headline
-        summary = view.custom_summary or identity.summary
         experiences = _order_by_ids(contract.experiences, by_type.experiences)
         projects = _order_by_ids(contract.projects, by_type.projects)
         education = _order_by_ids(contract.education, by_type.education)

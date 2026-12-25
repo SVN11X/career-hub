@@ -5,6 +5,8 @@ All notable changes to `career-hub` are documented in this file. The format foll
 ## [Unreleased]
 
 ### Changed
+- A CV view without a selection means the whole active profile in Vista previa, JSON Resume and the quality warnings, as in cv-generator (`docs/decisions/0013-full-profile-and-cv-styles.md`).
+- CV generados shows the full profile first, then one CV for each role, each with a style selector.
 - Perfil shows its six sections in one row of tabs, one at a time. Achievements use the full width, with their actions below.
 - Every screen and section has its own address, so reload, bookmarks and the Back button work. Leaving a changed form this way asks first.
 - The app uses Spanish names throughout: Sync is now Publicar, and the themes are Claro, Papel and Oscuro.
