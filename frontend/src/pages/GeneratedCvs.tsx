@@ -1,12 +1,10 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Download, ExternalLink, FileCode2, Loader2, XCircle } from "lucide-react";
 import { useState } from "react";
-import { api } from "../api/client";
-import { fetchCvFile, fetchCvManifest } from "../api/generated-cvs";
+import { api, ApiError, cvFileUrl, fetchCvFile } from "../api/client";
 import { Badge } from "../components/Badge";
 import { LoadError } from "../components/LoadError";
 import {
-  cvFileUrl,
   cvsAreBehind,
   cvStyle,
   cvStyles,
@@ -16,7 +14,7 @@ import {
 import { routeHash } from "../content/routes";
 
 export function GeneratedCvs() {
-  const cvs = useQuery({ queryKey: ["generated-cvs"], queryFn: fetchCvManifest, retry: 1 });
+  const cvs = useQuery({ queryKey: ["generated-cvs"], queryFn: api.listGeneratedCvs, retry: 1 });
   const snapshots = useQuery({ queryKey: ["snapshots"], queryFn: api.listSnapshots });
   const { full, roles } = splitFullProfile(cvs.data?.artifacts ?? []);
 
@@ -26,7 +24,7 @@ export function GeneratedCvs() {
         <h1 className="text-[length:var(--text-xl)] font-bold leading-tight">CV generados</h1>
         <p className="max-w-prose text-sm text-[var(--muted)]">
           Tu perfil completo y una versión para cada cargo. Elige el estilo según dónde postulas. Los
-          PDF se crean cada vez que publicas y están en una página pública.
+          PDF se crean cada vez que publicas y solo tú puedes verlos.
         </p>
         {cvs.data && cvs.data.artifacts.length > 0 && (
           <p className="text-sm text-[var(--muted)]">
@@ -47,7 +45,11 @@ export function GeneratedCvs() {
 
       {cvs.isError && (
         <LoadError
-          message="No se pudieron cargar los CV generados. Revisa tu conexión."
+          message={
+            cvs.error instanceof ApiError
+              ? cvs.error.detail
+              : "No se pudieron cargar los CV generados. Revisa tu conexión."
+          }
           retrying={cvs.isFetching}
           onRetry={() => void cvs.refetch()}
         />
@@ -112,10 +114,9 @@ function CvCard({ cv: main, featured = false }: { cv: GeneratedCv; featured?: bo
   const style = cvStyle(cv.cv_template);
   const styleId = `cv-style-${main.view_slug}`;
   const Heading = featured ? "h2" : "h3";
-  // A link to another site opens the file instead of saving it, so the file is fetched first.
+  // Fetched first, so an error shows here instead of in the saved file.
   const download = useMutation({
-    mutationFn: (path: string) =>
-      fetchCvFile(cvFileUrl(path, path === main.latex ? main : cv)),
+    mutationFn: fetchCvFile,
     onSuccess: (blob, path) => {
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -138,7 +139,7 @@ function CvCard({ cv: main, featured = false }: { cv: GeneratedCv; featured?: bo
     >
       {image && (
         <img
-          src={cvFileUrl(image, cv)}
+          src={cvFileUrl(image)}
           alt={`Primera página del CV ${cv.display_name}, estilo ${style.label}`}
           width={1224}
           height={cv.cv_template === "moderncv" ? 1731 : 1584}
@@ -199,7 +200,7 @@ function CvCard({ cv: main, featured = false }: { cv: GeneratedCv; featured?: bo
           {pdf && (
             <>
               <a
-                href={cvFileUrl(pdf, cv)}
+                href={cvFileUrl(pdf)}
                 target="_blank"
                 rel="noreferrer"
                 className="std-btn-primary"
