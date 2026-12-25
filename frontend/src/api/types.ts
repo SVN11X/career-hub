@@ -52,6 +52,13 @@ export interface AchievementWordingResponse {
   model: string;
 }
 
+export type LanguageLevel = "native" | "A1" | "A2" | "B1" | "B2" | "C1" | "C2";
+
+export interface ProfileLanguage {
+  name: string;
+  level: LanguageLevel;
+}
+
 export interface Profile {
   id: string;
   full_name: string;
@@ -61,6 +68,7 @@ export interface Profile {
   email: string;
   phone: string;
   links: Record<string, string>;
+  languages: ProfileLanguage[];
   updated_at: string;
 }
 
@@ -72,6 +80,7 @@ export interface ProfileUpdate {
   email: string;
   phone: string;
   links: Record<string, string>;
+  languages: ProfileLanguage[];
 }
 
 export interface Achievement {
@@ -343,6 +352,7 @@ export interface ProfileContractV1 {
     email: string;
     phone: string;
     links: Record<string, string>;
+    languages?: ProfileLanguage[];
   };
   experiences: ContractExperienceV1[];
   projects: ContractProjectV1[];

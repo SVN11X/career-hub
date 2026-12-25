@@ -5,11 +5,14 @@ All notable changes to `career-hub` are documented in this file. The format foll
 ## [Unreleased]
 
 ### Changed
+- A CV view without a selection means the whole active profile in Vista previa, JSON Resume and the quality warnings, as in cv-generator (`docs/decisions/0013-full-profile-and-cv-styles.md`).
+- CV generados shows the full profile first, then one CV for each role, each with a style selector.
 - Perfil shows its six sections in one row of tabs, one at a time. Achievements use the full width, with their actions below.
 - Every screen and section has its own address, so reload, bookmarks and the Back button work. Leaving a changed form this way asks first.
 - The app uses Spanish names throughout: Sync is now Publicar, and the themes are Claro, Papel and Oscuro.
 
 ### Added
+- Perfil has spoken languages with a level. They appear in Vista previa, `profile.json` and JSON Resume (`docs/decisions/0014-profile-languages.md`). Needs `make migrate`.
 - Vista previa has a CV generados tab with the CVs that cv-generator published: first page, page count, ATS result, PDF and LaTeX. It says when they are older than the last publication (`docs/decisions/0012-show-generated-cvs.md`).
 - Deleting asks first and says what else goes with it. Closing a changed form, leaving a CV view with an unsaved selection or closing the page also asks.
 - Perfil, Vistas, Vista Previa and Sync show a load error with a retry button. Perfil no longer looks empty when the server fails.

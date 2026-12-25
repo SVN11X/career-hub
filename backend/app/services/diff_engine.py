@@ -297,7 +297,7 @@ def compute_diff_against_payload(
             )
 
     # Other identity contact fields
-    other_identity_keys = ("full_name", "location", "email", "phone", "links")
+    other_identity_keys = ("full_name", "location", "email", "phone", "links", "languages")
     changed_contact = [
         k for k in other_identity_keys if prev_identity.get(k) != curr_identity.get(k)
     ]
@@ -309,7 +309,7 @@ def compute_diff_against_payload(
             DiffItem(
                 section="identity",
                 item_id="identity.contact",
-                label="Datos de contacto y enlaces",
+                label="Datos de contacto, enlaces e idiomas",
                 change_type="added" if is_initial else "modified",
                 details=[f"Campos: {', '.join(changed_contact)}"],
             )

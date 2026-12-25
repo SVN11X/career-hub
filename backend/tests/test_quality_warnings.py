@@ -236,6 +236,14 @@ def test_achievement_checks_respect_the_view_filter() -> None:
     assert _by_code(filtered, "achievement_no_metric") == []
 
 
+def test_view_without_selection_checks_the_whole_profile() -> None:
+    bad = _achievement(action_text="Ayudé con tareas", metric_value=None, achievement_id="ach-1")
+    view = TargetViewV1(id="v1", slug="all", display_name="All")
+    contract = _contract(experiences=[_experience(achievements=[bad])], views={"all": view})
+
+    assert _by_code(compute_quality_warnings(contract, view_slug="all"), "achievement_weak_opener")
+
+
 TODAY = date(2026, 12, 21)
 
 

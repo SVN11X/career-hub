@@ -15,6 +15,11 @@ class StrictContractModel(BaseModel):
     model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
 
 
+class LanguageV1(StrictContractModel):
+    name: str = Field(min_length=1)
+    level: Literal["native", "A1", "A2", "B1", "B2", "C1", "C2"]
+
+
 class IdentityV1(StrictContractModel):
     id: str
     full_name: str
@@ -24,6 +29,14 @@ class IdentityV1(StrictContractModel):
     email: str
     phone: str
     links: dict[str, str] = Field(default_factory=dict)
+    languages: list[LanguageV1] = Field(default_factory=list)
+
+    @model_serializer(mode="wrap")
+    def _omit_empty_languages(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data = handler(self)
+        if not data.get("languages"):
+            data.pop("languages", None)
+        return data
 
 
 class AchievementV1(StrictContractModel):

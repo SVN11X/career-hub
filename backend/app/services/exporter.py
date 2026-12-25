@@ -18,6 +18,7 @@ from app.contracts.profile_v1 import (
     EducationV1,
     ExperienceV1,
     IdentityV1,
+    LanguageV1,
     ProfileContractV1,
     ProjectV1,
     SkillCatalogEntryV1,
@@ -382,6 +383,7 @@ def compile_profile_contract(
             email=profile.email,
             phone=profile.phone,
             links=dict(sorted(profile.get_links().items())),
+            languages=[LanguageV1(**item) for item in profile.get_languages()],
         ),
         experiences=experiences_v1,
         projects=projects_v1,
@@ -536,7 +538,8 @@ def compute_quality_warnings(
             )
 
     active_view = contract.views.get(view_slug) if view_slug else None
-    included_set = set(active_view.include_ids) if active_view is not None else None
+    # A view without a selection means the whole profile, as in cv-generator.
+    included_set = set(active_view.include_ids) if active_view and active_view.include_ids else None
 
     for exp in contract.experiences:
         if included_set is not None and exp.id not in included_set:

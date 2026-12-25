@@ -3,7 +3,7 @@
 ## End-to-end flow
 
 1. The browser UI (`frontend/src/App.tsx`) connects over HTTP to the local FastAPI backend (`backend/app/main.py`) via `frontend/src/api/client.ts`.
-2. Users edit master records (identity, experiences, inline achievements with an optional date, projects, education, certifications with an optional paid or free type, skills) in `ProfileEditor.tsx` and target CV views in `ViewBuilder.tsx`. Every screen and every section of Perfil has an address after the `#`, listed in `frontend/src/content/routes.ts`, so reload and the Back button work.
+2. Users edit master records (identity with links and languages, experiences, inline achievements with an optional date, projects, education, certifications with an optional paid or free type, skills) in `ProfileEditor.tsx` and target CV views in `ViewBuilder.tsx`. Every screen and every section of Perfil has an address after the `#`, listed in `frontend/src/content/routes.ts`, so reload and the Back button work.
 3. FastAPI routers (`backend/app/api/*.py`) persist changes to SQLite (`backend/data/career.db`) through SQLModel (`backend/app/models/`), enforcing `PRAGMA foreign_keys=ON` and transactional cascade deletes for polymorphic links (`achievements`, `item_skills`, `view_selections`).
 4. `backend/app/services/exporter.py` reads SQLite, sorts every collection deterministically, validates the payload against `ProfileContractV1` (`backend/app/contracts/profile_v1.py`), serializes JSON (`sort_keys=True`, 2-space indent), and computes the SHA-256 hash excluding `generated_at`.
 5. `backend/app/services/diff_engine.py` compares the compiled payload against the latest row in `publish_snapshots` and builds structured diff items plus the generated LinkedIn sync Markdown containing only modified LinkedIn sections.
@@ -54,7 +54,7 @@ With `HOSTED=true` the backend serves the app on the internet. `backend/app/auth
 
 ## Generated CVs
 
-The CV generados tab of Vista previa (`frontend/src/pages/GeneratedCvs.tsx`) shows the CVs that cv-generator made after the last publication. The browser reads `manifest.json` from the public GitHub Pages site of cv-generator, without a key and without the backend. Each card opens or downloads the PDF and LaTeX files of that site. Nothing is copied into career-hub, so the tab needs signal. It compares the time of the CVs with the publications in `GET /api/sync/snapshots` to say when they are behind. Decision: `docs/decisions/0012-show-generated-cvs.md`.
+The CV generados tab of Vista previa (`frontend/src/pages/GeneratedCvs.tsx`) shows the CVs that cv-generator made after the last publication. The browser reads `manifest.json` from the public GitHub Pages site of cv-generator, without a key and without the backend. The full profile (the `default` view) goes first, then one card for each role. A selector on each card changes the style, from the `variants` list of the manifest. Each card opens or downloads the PDF and LaTeX files of that site. Nothing is copied into career-hub, so the tab needs signal. It compares the time of the CVs with the publications in `GET /api/sync/snapshots` to say when they are behind. Decisions: `docs/decisions/0012-show-generated-cvs.md` and `docs/decisions/0013-full-profile-and-cv-styles.md`.
 
 ## MCP server
 

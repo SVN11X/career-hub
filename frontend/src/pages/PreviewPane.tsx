@@ -13,6 +13,7 @@ import {
   FolderGit2,
   GraduationCap,
   Hash,
+  Languages,
   Loader2,
   Mail,
   MapPin,
@@ -24,29 +25,16 @@ import {
 } from "lucide-react";
 import { useMemo, useState } from "react";
 import { api } from "../api/client";
-import type {
-  ContractAchievementV1,
-  ContractCertificationV1,
-  ContractEducationV1,
-  ContractExperienceV1,
-  ContractProjectV1,
-  ContractSkillCatalogV1,
-} from "../api/types";
 import { Badge } from "../components/Badge";
 import { Drawer } from "../components/Drawer";
 import { getLinkIcon, getSkillCategoryIcon } from "../components/icons";
 import { LoadError } from "../components/LoadError";
 import { hideFreeCertifications } from "../content/certification-cost";
+import { languageText } from "../content/languages";
 import { profileLinkLabel } from "../content/profile-links";
+import { isWholeProfile, viewItems } from "../content/view-items";
 
 type PreviewTab = "document" | "json";
-
-function orderByIds<T extends { id: string }>(items: T[], ids: string[]): T[] {
-  const indexMap = new Map(ids.map((id, idx) => [id, idx]));
-  return items
-    .filter((item) => indexMap.has(item.id))
-    .sort((a, b) => (indexMap.get(a.id) ?? 9999) - (indexMap.get(b.id) ?? 9999));
-}
 
 export function PreviewPane() {
   const [selectedSlug, setSelectedSlug] = useState<string>("");
@@ -69,51 +57,20 @@ export function PreviewPane() {
     );
   }, [contract]);
 
-  const activeView = selectedSlug && contract ? contract.views[selectedSlug] : undefined;
+  // The default view without a selection is the whole profile, so it takes the first option.
+  const wholeView = viewSlugs.find((v) => v.is_default && isWholeProfile(v));
+  const activeView = selectedSlug ? contract?.views[selectedSlug] : wholeView;
 
   const projected = useMemo(() => {
-    if (!contract) {
-      return {
-        headline: "",
-        summary: "",
-        experiences: [] as ContractExperienceV1[],
-        projects: [] as ContractProjectV1[],
-        education: [] as ContractEducationV1[],
-        certifications: [] as ContractCertificationV1[],
-        skills: [] as ContractSkillCatalogV1[],
-      };
-    }
-
-    if (!activeView) {
-      return {
-        headline: contract.identity.default_headline,
-        summary: contract.identity.summary,
-        experiences: contract.experiences,
-        projects: contract.projects,
-        education: contract.education,
-        certifications: contract.certifications,
-        skills: contract.skills_catalog,
-      };
-    }
-
-    const byType = activeView.include_ids_by_type;
-    const projectAchievements = (achs: ContractAchievementV1[]): ContractAchievementV1[] =>
-      orderByIds(achs, byType.achievements);
-
+    const items = contract && activeView ? viewItems(contract, activeView) : contract;
     return {
-      headline: activeView.custom_headline || contract.identity.default_headline,
-      summary: activeView.custom_summary || contract.identity.summary,
-      experiences: orderByIds(contract.experiences, byType.experiences).map((exp) => ({
-        ...exp,
-        achievements: projectAchievements(exp.achievements),
-      })),
-      projects: orderByIds(contract.projects, byType.projects).map((proj) => ({
-        ...proj,
-        achievements: projectAchievements(proj.achievements),
-      })),
-      education: orderByIds(contract.education, byType.education),
-      certifications: orderByIds(contract.certifications, byType.certifications),
-      skills: orderByIds(contract.skills_catalog, byType.skills),
+      headline: activeView?.custom_headline || contract?.identity.default_headline || "",
+      summary: activeView?.custom_summary || contract?.identity.summary || "",
+      experiences: items?.experiences ?? [],
+      projects: items?.projects ?? [],
+      education: items?.education ?? [],
+      certifications: items?.certifications ?? [],
+      skills: items?.skills_catalog ?? [],
     };
   }, [contract, activeView]);
 
@@ -184,8 +141,8 @@ export function PreviewPane() {
             onChange={(e) => setSelectedSlug(e.target.value)}
             className="std-input !w-auto max-w-full !min-h-[2.35rem] !rounded-[var(--radius-full)] !px-4 !text-xs font-semibold"
           >
-            <option value="">Perfil maestro completo</option>
-            {viewSlugs.map((v) => (
+            <option value="">Perfil completo</option>
+            {viewSlugs.filter((v) => v !== wholeView).map((v) => (
               <option key={v.id} value={v.slug}>
                 {v.display_name} ({v.slug}){v.is_default ? " ★" : ""}
               </option>
@@ -464,6 +421,18 @@ export function PreviewPane() {
                   );
                 })}
               </div>
+            </section>
+          )}
+
+          {contract.identity.languages && (
+            <section className="space-y-2">
+              <h2 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-widest text-[var(--muted)]">
+                <Languages className="h-3.5 w-3.5 text-[var(--accent)]" aria-hidden="true" />
+                Idiomas
+              </h2>
+              <p className="text-sm text-[var(--ink)]">
+                {contract.identity.languages.map(languageText).join(", ")}
+              </p>
             </section>
           )}
         </article>
