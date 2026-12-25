@@ -10,6 +10,7 @@ All notable changes to `career-hub` are documented in this file. The format foll
 - The app uses Spanish names throughout: Sync is now Publicar, and the themes are Claro, Papel and Oscuro.
 
 ### Added
+- Vista previa has a CV generados tab with the CVs that cv-generator published: first page, page count, ATS result, PDF and LaTeX. It says when they are older than the last publication (`docs/decisions/0012-show-generated-cvs.md`).
 - Deleting asks first and says what else goes with it. Closing a changed form, leaving a CV view with an unsaved selection or closing the page also asks.
 - Perfil, Vistas, Vista Previa and Sync show a load error with a retry button. Perfil no longer looks empty when the server fails.
 - Period dates accept only `YYYY`, `YYYY-MM` or `YYYY-MM-DD` in the experience, education and certification forms, and the API answers 422 to any other text. A stored date with another format stays as it is until its record is edited.

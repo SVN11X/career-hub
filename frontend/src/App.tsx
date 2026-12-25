@@ -9,6 +9,7 @@ import { ThemeToggle } from "./components/ThemeToggle";
 import { hasUnsavedChanges } from "./components/useLeaveWarning";
 import { parseRoute, type Route, routeHash, type Screen } from "./content/routes";
 import { needsLogin } from "./content/session";
+import { GeneratedCvs } from "./pages/GeneratedCvs";
 import { ImportCenter } from "./pages/ImportCenter";
 import { Login } from "./pages/Login";
 import { OpeningsBoard } from "./pages/OpeningsBoard";
@@ -16,6 +17,11 @@ import { PreviewPane } from "./pages/PreviewPane";
 import { ProfileEditor } from "./pages/ProfileEditor";
 import { SyncCenter } from "./pages/SyncCenter";
 import { ViewBuilder } from "./pages/ViewBuilder";
+
+const PREVIEW_TABS: { id: Screen; label: string }[] = [
+  { id: "preview", label: "Vista previa" },
+  { id: "cvs", label: "CV generados" },
+];
 
 const PHONE = "(max-width: 639px)";
 
@@ -76,6 +82,7 @@ function Workspace({ hosted }: { hosted: boolean }) {
   const [route, setRoute] = useState<Route>(currentRoute);
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const { screen } = route;
+  const menuScreen = screen === "cvs" ? "preview" : screen;
 
   const diffQuery = useQuery({
     queryKey: ["sync-diff"],
@@ -126,7 +133,7 @@ function Workspace({ hosted }: { hosted: boolean }) {
     return () => window.removeEventListener("hashchange", onHashChange);
   }, [route]);
 
-  const screenLabel = navItems.find((item) => item.id === screen)?.label;
+  const screenLabel = [...navItems, ...PREVIEW_TABS].find((item) => item.id === screen)?.label;
   useEffect(() => {
     document.title = `${screenLabel} | career-hub`;
     window.scrollTo(0, 0);
@@ -155,7 +162,7 @@ function Workspace({ hosted }: { hosted: boolean }) {
           >
             {navItems.map((item) => {
               const Icon = item.icon;
-              const active = screen === item.id;
+              const active = menuScreen === item.id;
               return (
                 <a
                   key={item.id}
@@ -203,7 +210,29 @@ function Workspace({ hosted }: { hosted: boolean }) {
         <OfflineNotice />
         {screen === "editor" && <ProfileEditor section={route.section} />}
         {screen === "views" && <ViewBuilder />}
+        {menuScreen === "preview" && (
+          <nav aria-label="Secciones de Vista previa" className="mb-6 flex flex-wrap gap-1">
+            {PREVIEW_TABS.map(({ id, label }) => {
+              const active = screen === id;
+              return (
+                <a
+                  key={id}
+                  href={routeHash({ screen: id, section: "bio" })}
+                  aria-current={active ? "page" : undefined}
+                  className={`inline-flex min-h-[var(--target-min)] items-center rounded-[var(--radius-full)] px-4 text-sm font-semibold transition-colors ${
+                    active
+                      ? "bg-[var(--cta-bg)] text-[var(--cta-ink)]"
+                      : "text-[var(--muted)] hover:bg-[var(--surface-subtle)] hover:text-[var(--ink)]"
+                  }`}
+                >
+                  {label}
+                </a>
+              );
+            })}
+          </nav>
+        )}
         {screen === "preview" && <PreviewPane />}
+        {screen === "cvs" && <GeneratedCvs />}
         {screen === "sync" && <SyncCenter />}
         {screen === "import" && <ImportCenter />}
         {screen === "openings" && <OpeningsBoard />}
@@ -215,7 +244,7 @@ function Workspace({ hosted }: { hosted: boolean }) {
       >
         {phoneItems.map((item) => {
           const Icon = item.icon;
-          const active = screen === item.id;
+          const active = menuScreen === item.id;
           return (
             <a
               key={item.id}

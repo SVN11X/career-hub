@@ -52,6 +52,10 @@ With `HOSTED=true` the backend serves the app on the internet. `backend/app/auth
 - `docs/`: Goals, architecture overview, domain glossary, assumptions, and architectural decision records.
 - `DESIGN.md`: Visual tokens, accessibility rules, light/dark themes, and motion policy.
 
+## Generated CVs
+
+The CV generados tab of Vista previa (`frontend/src/pages/GeneratedCvs.tsx`) shows the CVs that cv-generator made after the last publication. The browser reads `manifest.json` from the public GitHub Pages site of cv-generator, without a key and without the backend. Each card opens or downloads the PDF and LaTeX files of that site. Nothing is copied into career-hub, so the tab needs signal. It compares the time of the CVs with the publications in `GET /api/sync/snapshots` to say when they are behind. Decision: `docs/decisions/0012-show-generated-cvs.md`.
+
 ## MCP server
 
 `backend/app/mcp_server.py` lets an AI agent read the profile through the Model Context Protocol. It is read-only, uses stdio only and opens no network port. Its tools are `list_views`, `get_profile`, `get_quality_warnings` and `get_linkedin_diff`. It reads the same database as the API and never writes or publishes.
