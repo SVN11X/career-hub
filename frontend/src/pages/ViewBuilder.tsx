@@ -1,40 +1,35 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowDown,
-  ArrowUp,
-  Copy,
-  FileCode2,
-  Filter,
-  Layers,
-  Plus,
-  Save,
-  SlidersHorizontal,
-  Star,
-  Trash2,
-} from "lucide-react";
+import { Copy, Layers, Plus, Save, SlidersHorizontal, Trash2 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { api, ApiError } from "../api/client";
-import type { TargetView, ViewItemType, ViewSelectionInput } from "../api/types";
-import { Badge } from "../components/Badge";
+import type {
+  Experience,
+  Project,
+  TargetView,
+  ViewItemType,
+  ViewSelectionInput,
+} from "../api/types";
 import { ConfirmDialog, type Confirmation } from "../components/ConfirmDialog";
 import { Drawer } from "../components/Drawer";
-import { getSectionIcon } from "../components/icons";
 import { LoadError } from "../components/LoadError";
 import { Toast, type ToastMessage } from "../components/Toast";
 import { useLeaveWarning } from "../components/useLeaveWarning";
+import { ViewSection } from "../components/ViewSection";
+import { isCertification, OTHER_CREDENTIALS_LABEL } from "../content/credential-kind";
+import { routeHash } from "../content/routes";
 import { skillCategoryLabel } from "../content/skill-categories";
-import { mergeDraft, selectionKey } from "../content/view-draft";
+import {
+  type CuratableItem,
+  isWholeDraft,
+  itemKey,
+  mergeDraft,
+  moveItem,
+  selectionKey,
+  setIncluded,
+} from "../content/view-draft";
 
 // New data replaces the unsaved selection, so coming back to the window must not load it.
 const KEEP_DRAFT = { refetchOnWindowFocus: false } as const;
-
-interface CuratableItem {
-  itemType: ViewItemType;
-  itemId: string;
-  title: string;
-  subtitle: string;
-  skillNames: string[];
-}
 
 interface DraftEntry {
   item_type: ViewItemType;
@@ -42,24 +37,6 @@ interface DraftEntry {
   sort_order: number;
   is_visible: boolean;
 }
-
-const SECTION_LABELS: Record<ViewItemType, string> = {
-  experience: "Cargos",
-  achievement: "Logros",
-  project: "Proyectos",
-  education: "Educación",
-  certification: "Certificaciones",
-  skill: "Skills",
-};
-
-const SECTION_ORDER: ViewItemType[] = [
-  "experience",
-  "achievement",
-  "project",
-  "education",
-  "certification",
-  "skill",
-];
 
 const CV_TEMPLATE_OPTIONS = [
   { value: "classic", label: "classic (clásica ATS)" },
@@ -83,8 +60,7 @@ export function ViewBuilder() {
   const queryClient = useQueryClient();
   const [toast, setToast] = useState<ToastMessage | null>(null);
   const [selectedViewId, setSelectedViewId] = useState<string | null>(null);
-  const [activeSection, setActiveSection] = useState<ViewItemType>("experience");
-  const [skillFilter, setSkillFilter] = useState<string>("");
+  const [openSection, setOpenSection] = useState<string | null>(null);
 
   const [drawerMode, setDrawerMode] = useState<"create" | "edit" | null>(null);
   const [cloneSourceId, setCloneSourceId] = useState<string | null>(null);
@@ -127,77 +103,85 @@ export function ViewBuilder() {
     }
   }, [views, selectedViewId]);
 
-  const allCuratableByType = useMemo<Record<ViewItemType, CuratableItem[]>>(() => {
-    const exps = experiencesQuery.data ?? [];
-    const projs = projectsQuery.data ?? [];
-    const edus = educationQuery.data ?? [];
-    const certs = certificationsQuery.data ?? [];
-    const skills = skillsQuery.data ?? [];
+  const sections = useMemo<{ label: string; items: CuratableItem[] }[]>(() => {
+    const achievementsOf = (
+      parent: Experience | Project,
+      active: boolean,
+    ): CuratableItem[] =>
+      parent.achievements.map((a) => ({
+        itemType: "achievement",
+        itemId: a.id,
+        title: a.action_text,
+        subtitle: a.metric_value ?? "",
+        skillNames: a.skills.map((s) => s.name),
+        active,
+        children: [],
+      }));
+    const certifications = (certificationsQuery.data ?? []).map((c): CuratableItem => ({
+      itemType: "certification",
+      itemId: c.id,
+      title: c.name,
+      subtitle: `${c.issuer}, ${c.issue_date}${c.cost === "free" ? ". Gratuita, no sale en el PDF" : ""}`,
+      skillNames: c.skills.map((s) => s.name),
+      active: c.status !== "expired",
+      children: [],
+    }));
 
-    return {
-      experience: exps.map((e) => ({
-        itemType: "experience",
-        itemId: e.id,
-        title: `${e.role_title} @ ${e.company}`,
-        subtitle: `${e.start_date} – ${e.is_current ? "Presente" : e.end_date ?? ""}`,
-        skillNames: Array.from(
-          new Set(e.achievements.flatMap((a) => a.skills.map((s) => s.name))),
-        ),
-      })),
-      achievement: [
-        ...exps.flatMap((e) =>
-          e.achievements.map((a) => ({
-            itemType: "achievement" as const,
-            itemId: a.id,
-            title: a.action_text,
-            subtitle: `${e.role_title} @ ${e.company}${a.metric_value ? ` · ${a.metric_value}` : ""}`,
-            skillNames: a.skills.map((s) => s.name),
-          })),
-        ),
-        ...projs.flatMap((p) =>
-          p.achievements.map((a) => ({
-            itemType: "achievement" as const,
-            itemId: a.id,
-            title: a.action_text,
-            subtitle: `${p.name}${a.metric_value ? ` · ${a.metric_value}` : ""}`,
-            skillNames: a.skills.map((s) => s.name),
-          })),
-        ),
-      ],
-      project: projs.map((p) => ({
-        itemType: "project",
-        itemId: p.id,
-        title: p.name,
-        subtitle: p.tagline || p.status,
-        skillNames: Array.from(
-          new Set([
-            ...p.skills.map((s) => s.name),
-            ...p.achievements.flatMap((a) => a.skills.map((s) => s.name)),
-          ]),
-        ),
-      })),
-      education: edus.map((ed) => ({
-        itemType: "education",
-        itemId: ed.id,
-        title: `${ed.degree} — ${ed.institution}`,
-        subtitle: `${ed.start_date} – ${ed.end_date ?? "En curso"}`,
-        skillNames: [],
-      })),
-      certification: certs.map((c) => ({
-        itemType: "certification",
-        itemId: c.id,
-        title: c.name,
-        subtitle: `${c.issuer} · ${c.issue_date}`,
-        skillNames: c.skills.map((s) => s.name),
-      })),
-      skill: skills.map((s) => ({
-        itemType: "skill",
-        itemId: s.id,
-        title: s.name,
-        subtitle: `${skillCategoryLabel(s.category)} · Nivel ${s.proficiency}/5`,
-        skillNames: [s.name, ...s.aliases],
-      })),
-    };
+    return [
+      {
+        label: "Cargos y logros",
+        items: (experiencesQuery.data ?? []).map((e): CuratableItem => ({
+          itemType: "experience",
+          itemId: e.id,
+          title: `${e.role_title} en ${e.company}`,
+          subtitle: `${e.start_date} a ${e.is_current ? "hoy" : e.end_date ?? ""}`,
+          skillNames: [],
+          active: true,
+          children: achievementsOf(e, true),
+        })),
+      },
+      {
+        label: "Proyectos",
+        items: (projectsQuery.data ?? []).map((p): CuratableItem => ({
+          itemType: "project",
+          itemId: p.id,
+          title: p.name,
+          subtitle: p.tagline,
+          skillNames: p.skills.map((s) => s.name),
+          active: p.status !== "archived",
+          children: achievementsOf(p, p.status !== "archived"),
+        })),
+      },
+      {
+        label: "Educación",
+        items: (educationQuery.data ?? []).map((ed): CuratableItem => ({
+          itemType: "education",
+          itemId: ed.id,
+          title: ed.degree,
+          subtitle: `${ed.institution}, ${ed.start_date} a ${ed.end_date ?? "hoy"}`,
+          skillNames: [],
+          active: true,
+          children: [],
+        })),
+      },
+      { label: "Certificaciones", items: certifications.filter((c) => isCertification(c.title)) },
+      {
+        label: OTHER_CREDENTIALS_LABEL,
+        items: certifications.filter((c) => !isCertification(c.title)),
+      },
+      {
+        label: "Skills",
+        items: (skillsQuery.data ?? []).map((s): CuratableItem => ({
+          itemType: "skill",
+          itemId: s.id,
+          title: s.name,
+          subtitle: skillCategoryLabel(s.category),
+          skillNames: s.aliases,
+          active: true,
+          children: [],
+        })),
+      },
+    ].filter((section) => section.items.length > 0);
   }, [
     experiencesQuery.data,
     projectsQuery.data,
@@ -205,6 +189,7 @@ export function ViewBuilder() {
     certificationsQuery.data,
     skillsQuery.data,
   ]);
+  const allItems = useMemo(() => sections.flatMap((section) => section.items), [sections]);
 
   useEffect(() => {
     if (!activeView) return;
@@ -212,24 +197,23 @@ export function ViewBuilder() {
       activeView.selections.map((s) => [`${s.item_type}:${s.item_id}`, s]),
     );
     const nextDraft: Record<string, DraftEntry> = {};
-    for (const type of SECTION_ORDER) {
-      allCuratableByType[type].forEach((item, idx) => {
-        const key = `${item.itemType}:${item.itemId}`;
-        const existing = existingByKey.get(key);
-        nextDraft[key] = {
+    allItems
+      .flatMap((item) => [item, ...item.children])
+      .forEach((item, idx) => {
+        const existing = existingByKey.get(itemKey(item));
+        nextDraft[itemKey(item)] = {
           item_type: item.itemType,
           item_id: item.itemId,
           sort_order: existing ? existing.sort_order : (idx + 1) * 10 + 1000,
           is_visible: existing ? existing.is_visible : false,
         };
       });
-    }
     const keepChoices = unsaved && draftViewId.current === activeView.id;
     draftViewId.current = activeView.id;
     setSavedDraft(nextDraft);
     setDraftMap(keepChoices ? mergeDraft(draftMap, nextDraft) : nextDraft);
     // Only new data rebuilds the draft. The choices of the owner must not.
-  }, [activeView, allCuratableByType]);
+  }, [activeView, allItems]);
 
   const invalidateAll = () => {
     void queryClient.invalidateQueries({ queryKey: ["views"] });
@@ -349,69 +333,6 @@ export function ViewBuilder() {
     });
   };
 
-  const toggleItem = (item: CuratableItem) => {
-    const key = `${item.itemType}:${item.itemId}`;
-    setDraftMap((prev) => {
-      const current = prev[key];
-      if (!current) return prev;
-      return { ...prev, [key]: { ...current, is_visible: !current.is_visible } };
-    });
-  };
-
-  const setSectionVisibility = (type: ViewItemType, visible: boolean) => {
-    setDraftMap((prev) => {
-      const next = { ...prev };
-      for (const item of allCuratableByType[type]) {
-        const key = `${item.itemType}:${item.itemId}`;
-        const entry = next[key];
-        if (entry) next[key] = { ...entry, is_visible: visible };
-      }
-      return next;
-    });
-  };
-
-  const moveItemInSection = (type: ViewItemType, itemId: string, delta: -1 | 1) => {
-    const items = [...allCuratableByType[type]].sort((a, b) => {
-      const aOrder = draftMap[`${a.itemType}:${a.itemId}`]?.sort_order ?? 9999;
-      const bOrder = draftMap[`${b.itemType}:${b.itemId}`]?.sort_order ?? 9999;
-      return aOrder - bOrder;
-    });
-    const idx = items.findIndex((i) => i.itemId === itemId);
-    const target = idx + delta;
-    if (idx < 0 || target < 0 || target >= items.length) return;
-    const currentItem = items[idx];
-    const swapItem = items[target];
-    if (!currentItem || !swapItem) return;
-
-    items[idx] = swapItem;
-    items[target] = currentItem;
-
-    setDraftMap((prev) => {
-      const next = { ...prev };
-      items.forEach((item, orderIdx) => {
-        const key = `${item.itemType}:${item.itemId}`;
-        const existing = next[key];
-        if (existing) next[key] = { ...existing, sort_order: (orderIdx + 1) * 10 };
-      });
-      return next;
-    });
-  };
-
-  const normalizedFilter = skillFilter.trim().toLowerCase();
-  const sectionItems = useMemo(() => {
-    const ordered = [...allCuratableByType[activeSection]].sort((a, b) => {
-      const aOrder = draftMap[`${a.itemType}:${a.itemId}`]?.sort_order ?? 9999;
-      const bOrder = draftMap[`${b.itemType}:${b.itemId}`]?.sort_order ?? 9999;
-      return aOrder - bOrder;
-    });
-    if (!normalizedFilter) return ordered;
-    return ordered.filter(
-      (item) =>
-        item.skillNames.some((s) => s.toLowerCase().includes(normalizedFilter)) ||
-        item.title.toLowerCase().includes(normalizedFilter),
-    );
-  }, [allCuratableByType, activeSection, draftMap, normalizedFilter]);
-
   const loads = [
     viewsQuery,
     experiencesQuery,
@@ -441,7 +362,6 @@ export function ViewBuilder() {
     <div className="space-y-6">
       <Toast message={toast} onDismiss={() => setToast(null)} />
 
-      {/* Top row: view pills + actions */}
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="inline-flex items-center gap-2.5 text-[length:var(--text-xl)] font-bold text-[var(--ink)]">
@@ -449,226 +369,132 @@ export function ViewBuilder() {
             Vistas de CV
           </h1>
           <p className="mt-1 text-sm text-[var(--muted)]">
-            Elige qué ítems y en qué orden entran en cada versión de tu perfil.
+            Cada vista es una versión de tu CV. Elige una y abre una sección para cambiar qué
+            incluye.
           </p>
         </div>
-        <button type="button" onClick={() => leaveDraft(() => openCreateDrawer())} className="std-btn-primary">
+        <button
+          type="button"
+          onClick={() => leaveDraft(() => openCreateDrawer())}
+          className="std-btn-secondary !min-h-[var(--target-min)]"
+        >
           <Plus className="h-4 w-4" aria-hidden="true" />
           Nueva vista
         </button>
       </div>
 
-      {/* View pill strip */}
-      <div className="flex flex-wrap items-center gap-2">
-        {views.map((view) => {
-          const active = activeView?.id === view.id;
-          return (
-            <button
-              key={view.id}
-              type="button"
-              aria-pressed={active}
-              onClick={() => {
-                if (!active) leaveDraft(() => setSelectedViewId(view.id));
-              }}
-              className={`inline-flex min-h-[2.5rem] items-center gap-2 rounded-[var(--radius-full)] px-4 text-sm font-semibold transition-colors ${
-                active
-                  ? "bg-[var(--cta-bg)] text-[var(--cta-ink)]"
-                  : "border border-[var(--line)] bg-[var(--surface)] text-[var(--ink)] hover:bg-[var(--surface-subtle)]"
-              }`}
-            >
-              {view.is_default && (
-                <Star
-                  className={`h-3.5 w-3.5 ${active ? "text-[var(--accent)]" : "text-[var(--warn)]"}`}
-                  aria-hidden="true"
-                />
-              )}
-              <span>{view.display_name}</span>
-              <span className="font-mono text-xs">{view.slug}</span>
-            </button>
-          );
-        })}
-      </div>
-
       {activeView ? (
-        <div className="std-card space-y-5 p-6">
-          {/* Active view summary bar */}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] pb-4">
-            <div className="min-w-0">
-              <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-semibold text-[var(--ink)]">
-                  {activeView.display_name}
-                </h2>
-                <Badge>
-                  <FileCode2 className="h-3 w-3 opacity-75" aria-hidden="true" />
-                  {activeView.cv_template}
-                </Badge>
+        <>
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-end gap-2">
+              <div className="w-full sm:w-80">
+                <label
+                  htmlFor="vb-view"
+                  className="mb-1 block text-xs font-medium text-[var(--muted)]"
+                >
+                  Vista
+                </label>
+                <select
+                  id="vb-view"
+                  value={activeView.id}
+                  onChange={(e) => {
+                    const viewId = e.target.value;
+                    leaveDraft(() => setSelectedViewId(viewId));
+                  }}
+                  className="std-input font-semibold"
+                >
+                  {views.map((view) => (
+                    <option key={view.id} value={view.id}>
+                      {view.display_name}
+                    </option>
+                  ))}
+                </select>
               </div>
-              <p className="mt-0.5 truncate text-xs text-[var(--muted)]">
-                {activeView.custom_headline || "Hereda el titular maestro por defecto."}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => openEditDrawer(activeView)}
-                className="std-btn-secondary"
+                className="std-btn-quiet"
               >
                 <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-                Ajustes
+                Titular, resumen y plantilla
               </button>
               <button
                 type="button"
                 onClick={() => leaveDraft(() => openCreateDrawer(activeView))}
-                className="std-btn-secondary"
+                className="std-btn-quiet"
               >
                 <Copy className="h-3.5 w-3.5" aria-hidden="true" />
                 Duplicar
               </button>
-              <button
-                type="button"
-                disabled={!unsaved || saveSelectionsMutation.isPending}
-                onClick={() => saveSelectionsMutation.mutate(draftMap)}
-                className="std-btn-accent !min-h-[2.25rem] !px-4 !text-xs"
-              >
-                <Save className="h-3.5 w-3.5" aria-hidden="true" />
-                Guardar selección
-              </button>
             </div>
-            <p role="status" className="w-full text-xs font-medium text-[var(--warn)] empty:hidden">
-              {unsaved && "Tienes cambios sin guardar en esta vista."}
-            </p>
-            {!Object.values(draftMap).some((entry) => entry.is_visible) && (
-              <p className="w-full text-sm text-[var(--ink)]">
-                Sin ítems marcados, esta vista incluye todo tu perfil activo, también lo que agregues
-                después. Marca ítems solo si quieres limitarla.
-              </p>
-            )}
-          </div>
-
-          {/* Section tabs + skill filter */}
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap gap-1.5">
-              {SECTION_ORDER.map((type) => {
-                const items = allCuratableByType[type];
-                const activeCount = items.filter(
-                  (i) => draftMap[`${i.itemType}:${i.itemId}`]?.is_visible,
-                ).length;
-                const active = activeSection === type;
-                const SectionIcon = getSectionIcon(type);
-                return (
+            <p className="text-sm text-[var(--ink)]">
+              {isWholeDraft(draftMap) ? (
+                "Incluye todo tu perfil activo, también lo que agregues después. Si quitas algo, lo nuevo ya no entra solo."
+              ) : (
+                <>
+                  Incluye solo lo que marcaste.{" "}
                   <button
-                    key={type}
                     type="button"
-                    aria-pressed={active}
-                    onClick={() => setActiveSection(type)}
-                    className={`inline-flex min-h-[2.2rem] items-center gap-1.5 rounded-[var(--radius-full)] px-3 text-xs font-semibold transition-colors ${
-                      active
-                        ? "bg-[var(--cta-bg)] text-[var(--cta-ink)]"
-                        : "bg-[var(--surface-subtle)] text-[var(--muted)] hover:text-[var(--ink)]"
-                    }`}
+                    onClick={() => setDraftMap(setIncluded(draftMap, allItems, allItems, false))}
+                    className="min-h-6 font-semibold text-[var(--accent)] hover:underline"
                   >
-                    <SectionIcon className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{SECTION_LABELS[type]}</span>
-                    <span className="font-mono">
-                      {activeCount}/{items.length}
-                    </span>
+                    Incluir todo el perfil
                   </button>
-                );
-              })}
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              <div className="relative">
-                <Filter
-                  className="pointer-events-none absolute left-3 top-2.5 h-3.5 w-3.5 text-[var(--muted)]"
-                  aria-hidden="true"
-                />
-                <input
-                  type="text"
-                  value={skillFilter}
-                  onChange={(e) => setSkillFilter(e.target.value)}
-                  placeholder="Filtrar por skill..."
-                  aria-label="Filtrar ítems por skill"
-                  className="std-input !min-h-[2.15rem] !w-44 !rounded-[var(--radius-full)] !pl-8 !text-xs"
-                />
-              </div>
-              <button
-                type="button"
-                onClick={() => setSectionVisibility(activeSection, true)}
-                className="min-h-9 px-2 text-xs font-medium text-[var(--accent)] hover:underline"
-              >
-                Todos
-              </button>
-              <button
-                type="button"
-                onClick={() => setSectionVisibility(activeSection, false)}
-                className="min-h-9 px-2 text-xs font-medium text-[var(--muted)] hover:text-[var(--ink)]"
-              >
-                Ninguno
-              </button>
-            </div>
+                </>
+              )}
+            </p>
           </div>
 
-          {/* Active section rows only (zero 60-checkbox wall!) */}
-          <div className="space-y-1.5">
-            {sectionItems.length === 0 ? (
-              <p className="py-8 text-center text-sm text-[var(--muted)]">
-                Sin ítems en esta sección.
-              </p>
-            ) : (
-              sectionItems.map((item, idx) => {
-                const checked = draftMap[`${item.itemType}:${item.itemId}`]?.is_visible ?? false;
-                return (
-                  <div
-                    key={item.itemId}
-                    className={`flex items-center justify-between gap-3 rounded-[0.75rem] border px-3.5 py-2.5 transition-colors ${
-                      checked
-                        ? "border-[var(--line)] bg-[var(--surface)]"
-                        : "border-transparent bg-[var(--surface-subtle)]"
-                    }`}
+          {sections.length > 0 ? (
+            <div className="std-card divide-y divide-[var(--line)] overflow-hidden">
+              {sections.map(({ label, items }) => (
+                <ViewSection
+                  key={label}
+                  label={label}
+                  items={items}
+                  draft={draftMap}
+                  open={openSection === label}
+                  onToggleOpen={() => setOpenSection(openSection === label ? null : label)}
+                  onInclude={(targets, included) =>
+                    setDraftMap(setIncluded(draftMap, allItems, targets, included))
+                  }
+                  onMove={(list, item, delta) =>
+                    setDraftMap(moveItem(draftMap, list, item, delta))
+                  }
+                />
+              ))}
+            </div>
+          ) : (
+            <p className="std-card p-10 text-center text-sm text-[var(--muted)]">
+              Tu perfil aún no tiene datos.{" "}
+              <a
+                href={routeHash({ screen: "editor", section: "experiences" })}
+                className="font-semibold text-[var(--accent)] hover:underline"
+              >
+                Agrega tu primer cargo
+              </a>
+            </p>
+          )}
+
+          <div role="status" className={unsaved ? "h-16" : ""}>
+            {unsaved && (
+              <div className="fixed inset-x-0 bottom-[calc(3.5rem+env(safe-area-inset-bottom))] z-10 border-t border-[var(--line)] bg-[var(--surface)] sm:bottom-0">
+                <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-8">
+                  <p className="text-sm font-medium text-[var(--ink)]">Cambios sin guardar</p>
+                  <button
+                    type="button"
+                    disabled={saveSelectionsMutation.isPending}
+                    onClick={() => saveSelectionsMutation.mutate(draftMap)}
+                    className="std-btn-accent"
                   >
-                    <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
-                      <input
-                        type="checkbox"
-                        checked={checked}
-                        onChange={() => toggleItem(item)}
-                        className="mt-1"
-                      />
-                      <div className="min-w-0">
-                        <p
-                          className={`text-sm font-medium ${checked ? "text-[var(--ink)]" : "text-[var(--muted)]"}`}
-                        >
-                          {item.title}
-                        </p>
-                        <p className="text-xs text-[var(--muted)]">{item.subtitle}</p>
-                      </div>
-                    </label>
-                    <div className="flex shrink-0 items-center">
-                      <button
-                        type="button"
-                        disabled={idx === 0 || Boolean(normalizedFilter)}
-                        onClick={() => moveItemInSection(activeSection, item.itemId, -1)}
-                        aria-label="Subir orden"
-                        className="std-btn-icon"
-                      >
-                        <ArrowUp className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                      <button
-                        type="button"
-                        disabled={idx === sectionItems.length - 1 || Boolean(normalizedFilter)}
-                        onClick={() => moveItemInSection(activeSection, item.itemId, 1)}
-                        aria-label="Bajar orden"
-                        className="std-btn-icon"
-                      >
-                        <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })
+                    <Save className="h-4 w-4" aria-hidden="true" />
+                    {saveSelectionsMutation.isPending ? "Guardando..." : "Guardar"}
+                  </button>
+                </div>
+              </div>
             )}
           </div>
-        </div>
+        </>
       ) : (
         <div className="std-card p-10 text-center text-sm text-[var(--muted)]">
           Crea tu primera vista objetivo.
