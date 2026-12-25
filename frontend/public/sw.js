@@ -43,6 +43,8 @@ self.addEventListener("fetch", (event) => {
   const url = new URL(request.url);
   if (request.method !== "GET" || url.origin !== self.location.origin) return;
   if (url.pathname.startsWith("/auth/")) return;
+  // CV files are large and private, so the phone keeps no copy.
+  if (url.pathname.startsWith("/api/cvs/files/")) return;
   if (url.pathname.startsWith("/api/")) {
     event.respondWith(networkFirst(request, DATA, request));
   } else if (request.mode === "navigate") {

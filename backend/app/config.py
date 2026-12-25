@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     orchestrator_repo: str | None = None
     orchestrator_branch: str = "main"
     github_api_base: str = "https://api.github.com"
+    # Private repository where cv-generator leaves the CVs. See app/services/cv_releases.py.
+    cv_repo: str = "SVN11X/cv-generator"
+    cv_read_token: SecretStr = SecretStr("")
     ollama_base_url: str = "http://127.0.0.1:11434"
     ollama_model: str = "qwen3.5:4b"
     job_hunter_database_url: SecretStr | None = None

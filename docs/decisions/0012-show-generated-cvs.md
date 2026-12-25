@@ -1,6 +1,6 @@
 # 0012. Show the CVs that cv-generator published
 
-- Status: accepted
+- Status: accepted. 0015 supersedes how the files are read.
 - Date: 2026-12-24
 - Proposed by: Claude Code
 - Accepted by: owner, in the Claude Code session of 2026-12-24 ("si" to the CV generados tab)

@@ -35,10 +35,22 @@ It needs no billing account. The address of the app is `https://career-hub-svn11
 |---|---|
 | `DATABASE_URL` | The same one as in `.env` |
 | `JOB_HUNTER_DATABASE_URL` | Neon address of job-hunter |
+| `CV_READ_TOKEN` | See The token for the CVs |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | From step 2 |
 | `ALLOWED_EMAIL` | The Google account that may enter |
 
 `SESSION_SECRET` is created by Render, and the public address is read from Render too.
+
+### The token for the CVs
+
+CV generados reads the private cv-generator repository. Without this token the rest of the app works.
+
+1. In GitHub, open Settings, Developer settings, Personal access tokens, Fine-grained tokens, Generate new token.
+2. Choose Only select repositories and pick cv-generator only.
+3. In Permissions, Repository permissions, set Contents to Read-only.
+4. Copy the token to `CV_READ_TOKEN` in Render, under Environment, and in `.env` on the computer.
+
+When it expires, the tab says that GitHub rejected it. Repeat these steps.
 
 ## 4. Check it
 

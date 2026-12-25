@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 from app.api import (
     assist,
     certifications,
+    cvs,
     education,
     experiences,
     imports,
@@ -63,6 +64,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(sync.router)
     app.include_router(assist.router)
     app.include_router(openings.router)
+    app.include_router(cvs.router)
 
     @app.get("/api/health", tags=["health"])
     def healthcheck() -> dict[str, str]:

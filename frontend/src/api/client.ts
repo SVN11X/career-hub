@@ -30,6 +30,7 @@ import type {
   ViewSelectionInput,
 } from "./types";
 
+import type { CvManifest } from "../content/generated-cvs";
 import type { Opening, OpeningStatus } from "../content/openings";
 import type { SessionInfo } from "../content/session";
 
@@ -84,10 +85,26 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T;
 }
 
+/** Address of a CV file. `path` comes from the list of CVs. */
+export function cvFileUrl(path: string): string {
+  return `${API_BASE}/api/cvs/files/${path}`;
+}
+
+/** A CV file as data, so the browser saves it instead of opening it. */
+export async function fetchCvFile(path: string): Promise<Blob> {
+  const response = await fetch(cvFileUrl(path));
+  if (response.status === 401) window.dispatchEvent(new Event(SESSION_ENDED));
+  if (!response.ok) throw new ApiError(response.status, `Error HTTP ${response.status}`);
+  return response.blob();
+}
+
 export const api = {
   // Session of the hosted app
   getSession: () => request<SessionInfo>("/api/session"),
   logout: () => request<void>("/auth/logout", { method: "POST" }),
+
+  // CVs made by cv-generator
+  listGeneratedCvs: () => request<CvManifest>("/api/cvs"),
 
   // Profile
   getProfile: () => request<Profile>("/api/profile"),
