@@ -17,7 +17,7 @@ SELECTIVE_DAYS = 30
 UNSEEN_AFTER = timedelta(days=2)
 # job-hunter asks these sources only for the last day, so it sees each opening once and a later
 # absence says nothing. They close when job-hunter expires them.
-SEEN_ONCE_SOURCES = frozenset({"linkedin"})
+SEEN_ONCE_SOURCES = frozenset({"linkedin", "indeed"})
 
 
 class Opening(BaseModel):
