@@ -1,4 +1,4 @@
-export type Screen = "editor" | "views" | "preview" | "sync" | "import" | "openings";
+export type Screen = "editor" | "views" | "preview" | "cvs" | "sync" | "import" | "openings";
 export type ProfileSection =
   | "bio"
   | "experiences"
@@ -16,6 +16,7 @@ const SCREEN_SLUGS: Record<Screen, string> = {
   editor: "perfil",
   views: "vistas",
   preview: "vista-previa",
+  cvs: "cv-generados",
   sync: "publicar",
   import: "importar",
   openings: "ofertas",

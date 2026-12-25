@@ -8,7 +8,7 @@ test("every address leads back to its screen and section", () => {
     const route = { screen: "editor", section: id } as const;
     assert.deepEqual(parseRoute(routeHash(route)), route);
   }
-  for (const screen of ["views", "preview", "sync", "import", "openings"] as const) {
+  for (const screen of ["views", "preview", "cvs", "sync", "import", "openings"] as const) {
     const route = { screen, section: "bio" } as const;
     assert.deepEqual(parseRoute(routeHash(route)), route);
   }
