@@ -15,6 +15,9 @@ NORMAL_DAYS = 14
 SELECTIVE_DAYS = 30
 # Hunts run daily, so an opening missing this long was probably taken down.
 UNSEEN_AFTER = timedelta(days=2)
+# job-hunter asks these sources only for the last day, so it sees each opening once and a later
+# absence says nothing. They close when job-hunter expires them.
+SEEN_ONCE_SOURCES = frozenset({"linkedin"})
 
 
 class Opening(BaseModel):
@@ -68,7 +71,11 @@ def build_opening(row: dict[str, Any], last_hunt_at: datetime | None, now: datet
     first_seen, last_seen = row["first_seen_at"], row["last_seen_at"]
     age_days = max(0, (now - min(published or first_seen, first_seen)).days)
     # Compared with the last hunt, not with today, so a paused hunt does not close everything.
-    unseen = last_hunt_at is not None and last_hunt_at - last_seen >= UNSEEN_AFTER
+    unseen = (
+        last_hunt_at is not None
+        and last_hunt_at - last_seen >= UNSEEN_AFTER
+        and job.get("source") not in SEEN_ONCE_SOURCES
+    )
     return Opening(
         id=row["fingerprint"],
         company=row["company"],

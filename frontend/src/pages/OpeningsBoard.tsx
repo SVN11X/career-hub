@@ -134,7 +134,7 @@ function OpeningDetail({ opening }: { opening: Opening }) {
         <dd>
           {BAND_LABELS[opening.band]}, {daysText(opening.age_days)}.
           {opening.renewed && " La empresa renovó la fecha, así que cuento desde que la vi."}
-          {opening.possibly_closed && " Ya no aparece en el portal, puede estar cerrada."}
+          {opening.possibly_closed && " Las últimas búsquedas no la encontraron, puede estar cerrada."}
         </dd>
         <dt>Condiciones</dt>
         <dd>

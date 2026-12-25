@@ -98,6 +98,15 @@ def test_possibly_closed(unseen_days: int, is_active: bool, closed: bool) -> Non
     assert build_opening(row, NOW, NOW).possibly_closed is closed
 
 
+@pytest.mark.parametrize(("is_active", "closed"), [(True, False), (False, True)])
+def test_linkedin_openings_close_only_when_job_hunter_expires_them(
+    is_active: bool, closed: bool
+) -> None:
+    row = _row(9, 9, last_seen_at=NOW - timedelta(days=8), is_active=is_active)
+    row["job"]["source"] = "linkedin"
+    assert build_opening(row, NOW, NOW).possibly_closed is closed
+
+
 def test_paused_hunts_do_not_close_openings() -> None:
     last_hunt = NOW - timedelta(days=6)
     row = _row(9, 9, last_seen_at=last_hunt)
