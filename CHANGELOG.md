@@ -5,6 +5,7 @@ All notable changes to `career-hub` are documented in this file. The format foll
 ## [Unreleased]
 
 ### Changed
+- Automated collection of public LinkedIn openings is no longer a non-goal. Bypassing a login still is (`docs/decisions/0017-allow-linkedin-openings.md`).
 - Render publishes each commit of `main` when its GitHub checks pass, and those checks now run the lint, the tests and the build (`docs/decisions/0016-automatic-deploy.md`).
 - Vistas shows one view at a time as a short list of sections that says what the CV has. A section opens to change it, achievements sit under their job, and the order buttons and the save bar appear only when needed.
 - In Vistas a view without a selection shows the whole active profile as marked, and removing one item keeps the rest. Removing a job also removes its achievements, because the CV shows a job when any of its achievements is marked.

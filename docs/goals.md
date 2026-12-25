@@ -22,7 +22,7 @@ Provide a single private workspace, used from the computer and the phone, that s
 ## Non-goals
 
 - Multi-tenant authentication or public user accounts.
-- Automated scraping of LinkedIn or bypassing platform login flows.
+- Bypassing platform login flows.
 - PDF rendering inside `career-hub` (handled downstream by `cv-generator`, triggered via `career-orchestrator`).
 
 ## Success criteria
