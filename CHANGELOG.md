@@ -5,6 +5,9 @@ All notable changes to `career-hub` are documented in this file. The format foll
 ## [Unreleased]
 
 ### Changed
+- Vistas shows one view at a time as a short list of sections that says what the CV has. A section opens to change it, achievements sit under their job, and the order buttons and the save bar appear only when needed.
+- In Vistas a view without a selection shows the whole active profile as marked, and removing one item keeps the rest. Removing a job also removes its achievements, because the CV shows a job when any of its achievements is marked.
+- Perfil and Vistas list accreditations and Microsoft Applied Skills apart from certifications.
 - CV generados reads the CVs from the private cv-generator repository through the backend, so only the signed-in owner sees them. Needs `CV_READ_TOKEN` (`docs/decisions/0015-private-cvs.md`).
 - A CV view without a selection means the whole active profile in Vista previa, JSON Resume and the quality warnings, as in cv-generator (`docs/decisions/0013-full-profile-and-cv-styles.md`).
 - CV generados shows the full profile first, then one CV for each role, each with a style selector.

@@ -70,6 +70,7 @@ import { AchievementWordingSuggest } from "../components/AchievementWordingSugge
 import { SKILL_CATEGORIES, skillCategoryLabel } from "../content/skill-categories";
 import { PROFILE_SECTIONS, type ProfileSection, routeHash } from "../content/routes";
 import { CERT_COST_OPTIONS, certificationCostLabel } from "../content/certification-cost";
+import { isCertification, OTHER_CREDENTIALS_LABEL } from "../content/credential-kind";
 
 type DrawerMode =
   | null
@@ -199,6 +200,13 @@ export function ProfileEditor({ section }: { section: ProfileSection }) {
   const projects = projectsQuery.data ?? [];
   const education = educationQuery.data ?? [];
   const certifications = certificationsQuery.data ?? [];
+  const credentialGroups = [
+    { heading: null, items: certifications.filter((c) => isCertification(c.name)) },
+    {
+      heading: OTHER_CREDENTIALS_LABEL,
+      items: certifications.filter((c) => !isCertification(c.name)),
+    },
+  ].filter((group) => group.items.length > 0);
   const skillsCatalog = skillsQuery.data ?? [];
 
   const invalidateAll = () => {
@@ -1074,57 +1082,61 @@ export function ProfileEditor({ section }: { section: ProfileSection }) {
         </div>
       )}
 
-      {section === "certifications" && certifications.length > 0 && (
-        <div className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
-          {certifications.map((cert) => (
-            <article key={cert.id} className="space-y-3 py-6">
-              <ItemHeader
-                title={cert.name}
-                subtitle={
-                  cert.credential_id ? `${cert.issuer} · ID ${cert.credential_id}` : cert.issuer
-                }
-                dates={
-                  cert.expiry_date ? `${cert.issue_date} a ${cert.expiry_date}` : cert.issue_date
-                }
-                badges={
-                  <>
-                    <Badge
-                      tone={
-                        cert.status === "active"
-                          ? "success"
-                          : cert.status === "in_progress"
-                            ? "info"
-                            : "warning"
-                      }
+      {section === "certifications" &&
+        credentialGroups.map(({ heading, items }) => (
+          <section key={heading} className="space-y-4">
+            {heading && <h2 className="text-[length:var(--text-l)] font-bold">{heading}</h2>}
+            <div className="divide-y divide-[var(--line)] border-t border-[var(--line)]">
+              {items.map((cert) => (
+                <article key={cert.id} className="space-y-3 py-6">
+                  <ItemHeader
+                    title={cert.name}
+                    subtitle={
+                      cert.credential_id ? `${cert.issuer} · ID ${cert.credential_id}` : cert.issuer
+                    }
+                    dates={
+                      cert.expiry_date ? `${cert.issue_date} a ${cert.expiry_date}` : cert.issue_date
+                    }
+                    badges={
+                      <>
+                        <Badge
+                          tone={
+                            cert.status === "active"
+                              ? "success"
+                              : cert.status === "in_progress"
+                                ? "info"
+                                : "warning"
+                          }
+                        >
+                          {CERT_STATUSES.find((st) => st.value === cert.status)?.label ?? cert.status}
+                        </Badge>
+                        {certificationCostLabel(cert.cost) && (
+                          <Badge tone={cert.cost === "paid" ? "info" : "neutral"}>
+                            {certificationCostLabel(cert.cost)}
+                          </Badge>
+                        )}
+                      </>
+                    }
+                    onEdit={() => openCertDrawer(cert)}
+                  />
+                  {cert.skills.length > 0 && <SkillPills skills={cert.skills} />}
+                  {cert.credential_url && (
+                    <a
+                      href={cert.credential_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex min-h-[var(--target-min)] items-center gap-1.5 text-sm font-semibold text-[var(--accent)] hover:underline"
                     >
-                      {CERT_STATUSES.find((st) => st.value === cert.status)?.label ?? cert.status}
-                    </Badge>
-                    {certificationCostLabel(cert.cost) && (
-                      <Badge tone={cert.cost === "paid" ? "info" : "neutral"}>
-                        {certificationCostLabel(cert.cost)}
-                      </Badge>
-                    )}
-                  </>
-                }
-                onEdit={() => openCertDrawer(cert)}
-              />
-              {cert.skills.length > 0 && <SkillPills skills={cert.skills} />}
-              {cert.credential_url && (
-                <a
-                  href={cert.credential_url}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="inline-flex min-h-[var(--target-min)] items-center gap-1.5 text-sm font-semibold text-[var(--accent)] hover:underline"
-                >
-                  Ver credencial
-                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span className="sr-only">de {cert.name} (abre otra pestaña)</span>
-                </a>
-              )}
-            </article>
-          ))}
-        </div>
-      )}
+                      Ver credencial
+                      <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span className="sr-only">de {cert.name} (abre otra pestaña)</span>
+                    </a>
+                  )}
+                </article>
+              ))}
+            </div>
+          </section>
+        ))}
 
       {section === "skills" && skillsCatalog.length > 0 && (
         <div className="space-y-5">
