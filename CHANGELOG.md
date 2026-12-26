@@ -5,6 +5,8 @@ All notable changes to `career-hub` are documented in this file. The format foll
 ## [Unreleased]
 
 ### Changed
+- Ofertas shows each active filter as a chip that one press removes, and the confirmation names the opening and its new status.
+- Ofertas, Perfil and Vistas show the shape of the list while they load.
 - Automated collection of public LinkedIn openings is no longer a non-goal. Bypassing a login still is (`docs/decisions/0017-allow-linkedin-openings.md`).
 - Render publishes each commit of `main` when its GitHub checks pass, and those checks now run the lint, the tests and the build (`docs/decisions/0016-automatic-deploy.md`).
 - Vistas shows one view at a time as a short list of sections that says what the CV has. A section opens to change it, achievements sit under their job, and the order buttons and the save bar appear only when needed.

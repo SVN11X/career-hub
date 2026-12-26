@@ -12,6 +12,7 @@ import type {
 import { ConfirmDialog, type Confirmation } from "../components/ConfirmDialog";
 import { Drawer } from "../components/Drawer";
 import { LoadError } from "../components/LoadError";
+import { LoadingList } from "../components/LoadingList";
 import { Toast, type ToastMessage } from "../components/Toast";
 import { useLeaveWarning } from "../components/useLeaveWarning";
 import { ViewSection } from "../components/ViewSection";
@@ -351,11 +352,7 @@ export function ViewBuilder() {
     );
   }
   if (loads.some((q) => q.isPending)) {
-    return (
-      <div role="status" className="std-card p-10 text-center text-sm text-[var(--muted)]">
-        Cargando tus vistas...
-      </div>
-    );
+    return <LoadingList label="Cargando tus vistas..." />;
   }
 
   return (

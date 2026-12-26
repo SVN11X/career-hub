@@ -1,11 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Briefcase, ExternalLink, RefreshCw } from "lucide-react";
+import { Briefcase, ExternalLink, RefreshCw, X } from "lucide-react";
 import { useCallback, useMemo, useState } from "react";
 import { api, ApiError } from "../api/client";
 import { Badge } from "../components/Badge";
 import { Drawer } from "../components/Drawer";
+import { LoadingList } from "../components/LoadingList";
 import { Toast, type ToastMessage } from "../components/Toast";
 import {
+  activeFilters,
   applications,
   BAND_LABELS,
   COMPONENTS,
@@ -20,6 +22,7 @@ import {
   salaryText,
   SENIORITY_LABELS,
   STATUS_LABELS,
+  statusSaved,
   technologyDemand,
   type Opening,
   type OpeningBand,
@@ -206,12 +209,12 @@ export function OpeningsBoard() {
   const openings = useMemo(() => query.data?.openings ?? [], [query.data]);
 
   const statusMutation = useMutation({
-    mutationFn: ({ id, status }: { id: string; status: OpeningStatus }) =>
-      api.updateOpeningStatus(id, status),
-    onSuccess: (_, { status }) => {
+    mutationFn: ({ opening, status }: { opening: Opening; status: OpeningStatus }) =>
+      api.updateOpeningStatus(opening.id, status),
+    onSuccess: (_, { opening, status }) => {
       void queryClient.invalidateQueries({ queryKey: ["openings"] });
       setOpenId(null);
-      setToast({ tone: "success", text: `Oferta guardada como: ${STATUS_LABELS[status]}.` });
+      setToast({ tone: "success", text: statusSaved(opening, status) });
     },
     onError: (err) => {
       setOpenId(null);
@@ -226,17 +229,18 @@ export function OpeningsBoard() {
   const opened = openings.find((o) => o.id === openId);
 
   const change = (patch: Partial<OpeningFilters>) => setFilters((prev) => ({ ...prev, ...patch }));
+  const active = activeFilters(filters);
+  const removeFilter = (key: keyof OpeningFilters) => {
+    setFilters((prev) => ({ ...prev, [key]: DEFAULT_FILTERS[key] }));
+    document.getElementById("openings-count")?.focus();
+  };
   const searchFor = (name: string) => {
     setFilters({ ...DEFAULT_FILTERS, text: name, minScore: MIN_SCORE });
     document.getElementById("openings-search")?.focus();
   };
 
   if (query.isPending) {
-    return (
-      <div role="status" className="std-card p-8 text-center text-sm text-[var(--muted)]">
-        Cargando ofertas...
-      </div>
-    );
+    return <LoadingList label="Cargando ofertas..." rows={5} />;
   }
 
   if (query.isError) {
@@ -473,17 +477,44 @@ export function OpeningsBoard() {
           </form>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p role="status" className="text-sm text-[var(--muted)]">
+            <p
+              id="openings-count"
+              role="status"
+              tabIndex={-1}
+              className="text-sm text-[var(--muted)]"
+            >
               {results.length === 1 ? "1 oferta" : `${results.length} ofertas`}
             </p>
-            <button
-              type="button"
-              className="std-btn-secondary"
-              onClick={() => setFilters(DEFAULT_FILTERS)}
-            >
-              Quitar filtros
-            </button>
+            {active.length > 1 && (
+              <button
+                type="button"
+                className="std-btn-secondary"
+                onClick={() => {
+                  setFilters(DEFAULT_FILTERS);
+                  document.getElementById("openings-count")?.focus();
+                }}
+              >
+                Quitar filtros
+              </button>
+            )}
           </div>
+          {active.length > 0 && (
+            <ul aria-label="Filtros activos" className="flex flex-wrap gap-2">
+              {active.map(({ key, label }) => (
+                <li key={key} className="min-w-0">
+                  <button
+                    type="button"
+                    className="std-btn-secondary min-h-[var(--target-min)] max-w-full"
+                    aria-label={`Quitar filtro: ${label}`}
+                    onClick={() => removeFilter(key)}
+                  >
+                    <span className="truncate">{label}</span>
+                    <X className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
           {results.length > 0 ? (
             <ul className="space-y-2">
               {results.map((o) => (
@@ -524,7 +555,7 @@ export function OpeningsBoard() {
                     type="button"
                     className="std-btn-secondary"
                     disabled={statusMutation.isPending}
-                    onClick={() => statusMutation.mutate({ id: opened.id, status })}
+                    onClick={() => statusMutation.mutate({ opening: opened, status })}
                   >
                     {STATUS_LABELS[status]}
                   </button>
