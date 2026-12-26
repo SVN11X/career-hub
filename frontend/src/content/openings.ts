@@ -96,6 +96,35 @@ export const DEFAULT_FILTERS: OpeningFilters = {
   status: "pending",
 };
 
+export interface ActiveFilter {
+  key: keyof OpeningFilters;
+  label: string;
+}
+
+/** The filters that differ from the default, in the order of the form. Each one is removed on its own. */
+export function activeFilters(filters: OpeningFilters): ActiveFilter[] {
+  const labels: Record<keyof OpeningFilters, string> = {
+    text: `"${filters.text.trim()}"`,
+    status:
+      filters.status === "pending" || filters.status === "all"
+        ? "Todas, también las cerradas"
+        : STATUS_LABELS[filters.status],
+    minScore: `${filters.minScore} puntos o más`,
+    maxAge: `Hasta ${filters.maxAge} días`,
+    modality: MODALITY_LABELS[filters.modality] ?? filters.modality,
+    seniority: SENIORITY_LABELS[filters.seniority] ?? filters.seniority,
+    withSalary: "Con sueldo publicado",
+  };
+  return (Object.keys(labels) as (keyof OpeningFilters)[])
+    .filter((key) => (key === "text" ? filters.text.trim() !== "" : filters[key] !== DEFAULT_FILTERS[key]))
+    .map((key) => ({ key, label: labels[key] }));
+}
+
+/** Says which opening changed and to what, so the owner need not remember which one was open. */
+export function statusSaved(opening: Pick<Opening, "title" | "company">, status: OpeningStatus): string {
+  return `${opening.title}, de ${opening.company}, quedó como: ${STATUS_LABELS[status]}.`;
+}
+
 function normalize(text: string): string {
   return text
     .normalize("NFD")

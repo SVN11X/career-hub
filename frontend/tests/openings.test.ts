@@ -2,11 +2,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import {
+  activeFilters,
   applications,
   DEFAULT_FILTERS,
   filterOpenings,
   pickForToday,
   salaryText,
+  statusSaved,
   technologyDemand,
   type Opening,
 } from "../src/content/openings.ts";
@@ -141,4 +143,26 @@ test("salary shows one amount or a range", () => {
   assert.equal(salaryText(opening("a")), null);
   assert.equal(salaryText(opening("a", { salary_min: 900, salary_max: 900, salary_currency: "USD" })), "USD 900");
   assert.match(salaryText(opening("a", { salary_min: 900, salary_max: 950, salary_currency: "USD" })) ?? "", /^USD 900 a 950$/);
+});
+
+test("only the filters that differ from the default are active, in the order of the form", () => {
+  assert.deepEqual(activeFilters(DEFAULT_FILTERS), []);
+  assert.deepEqual(activeFilters({ ...DEFAULT_FILTERS, text: "  " }), []);
+  assert.deepEqual(
+    activeFilters({
+      text: " spark ",
+      status: "all",
+      minScore: 55,
+      maxAge: 7,
+      modality: "remote",
+      seniority: "senior",
+      withSalary: true,
+    }).map((f) => f.label),
+    ['"spark"', "Todas, también las cerradas", "55 puntos o más", "Hasta 7 días", "Remoto", "Senior", "Con sueldo publicado"],
+  );
+  assert.deepEqual(activeFilters({ ...DEFAULT_FILTERS, status: "applied" }), [{ key: "status", label: "Postulé" }]);
+});
+
+test("the confirmation names the opening and its new status", () => {
+  assert.equal(statusSaved(opening("a"), "applied"), "Data Engineer, de Lisit, quedó como: Postulé.");
 });

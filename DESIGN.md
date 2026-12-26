@@ -54,7 +54,7 @@ The top header stays minimal: compact brand mark, pill navigation links, and the
 
 ## States
 
-- **Loading:** Minimal centered card stating what is loading.
+- **Loading:** The still shape of the list that will appear, under a line that says what is loading. The owner asked for it on 2026-12-26, with the filter chips and the detailed confirmation.
 - **Empty:** Single short line with one clear button to add the first record.
 - **Error:** High-contrast `--bad` alert showing the exact API message and a dismiss control.
 - **Success:** Compact dismissible `--good` confirmation toast.

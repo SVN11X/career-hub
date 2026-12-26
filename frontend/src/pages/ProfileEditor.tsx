@@ -44,6 +44,7 @@ import { Drawer } from "../components/Drawer";
 import { getLinkIcon, getSkillCategoryIcon } from "../components/icons";
 import { LoadError } from "../components/LoadError";
 import { SkillTagInput } from "../components/SkillTagInput";
+import { LoadingList } from "../components/LoadingList";
 import { Toast, type ToastMessage } from "../components/Toast";
 import {
   ACHIEVEMENT_DATE_ERROR,
@@ -846,11 +847,7 @@ export function ProfileEditor({ section }: { section: ProfileSection }) {
     );
   }
   if (loads.some((q) => q.isPending)) {
-    return (
-      <div role="status" className="std-card p-10 text-center text-sm text-[var(--muted)]">
-        Cargando tu perfil...
-      </div>
-    );
+    return <LoadingList label="Cargando tu perfil..." />;
   }
 
   return (
