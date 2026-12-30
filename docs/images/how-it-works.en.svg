@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 840 340" role="img" aria-labelledby="t">
+<title id="t">You edit in the app, the profile is kept in a database and when you publish it arrives at career-orchestrator.</title>
+<rect width="840" height="340" rx="14" fill="#f8fafc"/>
+<text x="420" y="54" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="32" font-weight="700" fill="#0f172a" text-anchor="middle">Where does your profile travel?</text>
+<rect x="20" y="84" width="240" height="236" rx="14" fill="#ccfbf1"/>
+<g transform="translate(140 154)" fill="none" stroke="#0f766e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M-46 -36 H46 V36 H-46 Z M-46 -14 H46 M-34 -25 H-33 M-20 -25 H-19 M-28 4 H4 M-28 20 H-8 M18 4 H30 V20 H18 Z"/></g>
+<text x="140" y="236" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#0f172a" text-anchor="middle">App</text>
+<text x="140" y="270" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#334155" text-anchor="middle">you edit your profile</text>
+<circle cx="50" cy="116" r="18" fill="#0f766e"/>
+<text x="50" y="125" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#ffffff" text-anchor="middle">1</text>
+<rect x="300" y="84" width="240" height="236" rx="14" fill="#e2e8f0"/>
+<g transform="translate(420 154)" fill="none" stroke="#475569" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><ellipse cy="-30" rx="34" ry="13"/><path d="M-34 -30 V30 Q-34 43 0 43 Q34 43 34 30 V-30 M-34 0 Q-34 13 0 13 Q34 13 34 0"/></g>
+<text x="420" y="236" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#0f172a" text-anchor="middle">Database</text>
+<text x="420" y="270" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#334155" text-anchor="middle">keeps a single copy</text>
+<circle cx="330" cy="116" r="18" fill="#475569"/>
+<text x="330" y="125" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#ffffff" text-anchor="middle">2</text>
+<g fill="none" stroke="#475569" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M267 202 L293 202 M283 192 L293 202 L283 212"/></g>
+<rect x="580" y="84" width="240" height="236" rx="14" fill="#dcfce7"/>
+<g transform="translate(700 154)" fill="none" stroke="#166534" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M0 22 V-38 M-20 -18 L0 -38 L20 -18 M-38 14 V38 H38 V14"/></g>
+<text x="700" y="236" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="28" font-weight="700" fill="#0f172a" text-anchor="middle">Publish</text>
+<text x="700" y="270" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#334155" text-anchor="middle">to</text>
+<text x="700" y="300" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" font-weight="400" fill="#334155" text-anchor="middle">career-orchestrator</text>
+<circle cx="610" cy="116" r="18" fill="#166534"/>
+<text x="610" y="125" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="24" font-weight="700" fill="#ffffff" text-anchor="middle">3</text>
+<g fill="none" stroke="#475569" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"><path d="M547 202 L573 202 M563 192 L573 202 L563 212"/></g>
+</svg>
