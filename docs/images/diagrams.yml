@@ -1,0 +1,25 @@
+# The content of each image. The style and the icons live in SVN11X/standards. Never edit an SVG by hand.
+# From a clone of standards: python scripts/diagrams.py build --folder ../career-hub/docs/images
+
+diagrams:
+  one-profile:
+    format: compare
+    title: {es: "¿Qué obtienes de un solo perfil?", en: "What do you get from one profile?"}
+    alt:
+      es: "De un solo perfil salen versiones para cada puesto, una lista de cambios para LinkedIn y un archivo de datos para otros programas."
+      en: "From one profile come versions for each job, a list of changes for LinkedIn and a data file for other programs."
+    cards:
+      - {role: ok, icon: copy, es: ["Versiones", "una para cada puesto"], en: ["Versions", "one for each job"]}
+      - {role: person, icon: change, es: ["LinkedIn", "cambios listos para copiar"], en: ["LinkedIn", "changes ready to copy"]}
+      - {role: neutral, icon: document, es: ["Archivo", "para otros programas"], en: ["File", "for other programs"]}
+
+  how-it-works:
+    format: steps
+    title: {es: "¿Por dónde viaja tu perfil?", en: "Where does your profile travel?"}
+    alt:
+      es: "Editas en la aplicación, el perfil se guarda en una base de datos y al publicar llega a career-orchestrator."
+      en: "You edit in the app, the profile is kept in a database and when you publish it arrives at career-orchestrator."
+    cards:
+      - {role: person, icon: web, es: ["Aplicación", "editas tu perfil"], en: ["App", "you edit your profile"]}
+      - {role: neutral, icon: database, es: ["Base de datos", "guarda una sola copia"], en: ["Database", "keeps a single copy"]}
+      - {role: ok, icon: publish, es: ["Publicar", "a career-orchestrator"], en: ["Publish", "to career-orchestrator"]}

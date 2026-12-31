@@ -1,6 +1,6 @@
 # Identity of this repository for the standard.
 # After editing, run: python .standards/scripts/standard.py agents .
-standard: SVN11X/standards@v1.31.0
+standard: SVN11X/standards@v1.32.1
 owner: SVN11X
 name: career-hub
 profile: web
@@ -8,8 +8,7 @@ setup: done
 license: mit
 content_language: es
 github:
-  description: Local-first Single Source of Truth web app for managing career profiles, CV target views, and deterministic
-    JSON sync.
+  description: Escribe tu trayectoria una sola vez y elige qué mostrar para cada puesto.
   homepage: ''
   topics:
   - web
