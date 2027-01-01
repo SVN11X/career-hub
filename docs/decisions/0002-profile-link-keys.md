@@ -1,6 +1,6 @@
 # 0002. Shared profile link keys
 
-- Status: accepted
+- Status: accepted. Decision 0007 of career-orchestrator supersedes the GitHub profile README column: that page no longer shows links. The keys and the CV header stay.
 - Date: 2026-12-21
 - Proposed by: Claude Code
 - Accepted by: owner, in the Claude Code session of 2026-12-21 ("solo las que recomiendes")
